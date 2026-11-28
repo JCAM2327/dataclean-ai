@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.49.0] - 2026-11-28
+
+### Añadido
+- Pruebas de integración end-to-end para la CLI en `tests/test_cli.py`.
+- Cobertura de análisis básico, generación de informe JSON, aplicación del plan con CSV limpio, ayuda y manejo de archivo inválido.
+- Verificación de la presencia de secciones clave (profile, issues, plan, target, modeling, advisor, summary) y del parámetro bootstrap.
+
+### Cambiado
+- Actualización de la versión a 0.49.0.
+
 ## [0.48.0] - 2026-11-27
 
 ### Añadido
