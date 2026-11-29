@@ -1,4 +1,4 @@
-"""API FastAPI de DataClean AI con documentación OpenAPI enriquecida."""
+"""API FastAPI de DataClean AI con documentación OpenAPI enriquecida y autenticación opcional por API key."""
 
 from __future__ import annotations
 
@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, Security
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.security import APIKeyHeader
 
 from dataclean import __version__
 from dataclean.cli import analyze_frame
@@ -47,9 +48,20 @@ app.add_middleware(
 
 store = DatasetStore(STORE_ROOT)
 
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
 
 def get_user_id(user_id: str = Query("anonymous", description="Identificador del usuario para aislamiento de datos.")) -> str:
     return user_id
+
+
+def require_api_key(api_key: str | None = Security(api_key_header)) -> str | None:
+    """Valida la API key si DATACLEAN_API_KEY está configurada."""
+    if API_KEY is None:
+        return None
+    if api_key != API_KEY:
+        raise HTTPException(status_code=401, detail="API key inválida o ausente.")
+    return api_key
 
 
 @app.get("/health", tags=["Sistema"], summary="Estado del servicio")
@@ -58,7 +70,7 @@ def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
-@app.post("/datasets", status_code=201, tags=["Datasets"], summary="Cargar y analizar un dataset")
+@app.post("/datasets", status_code=201, tags=["Datasets"], summary="Cargar y analizar un dataset", dependencies=[Depends(require_api_key)])
 async def upload_dataset(
     file: UploadFile = File(..., description="Archivo tabular (CSV, Excel o Parquet)."),
     target: str | None = Query(None, description="Nombre de la columna objetivo. Si se omite, se infiere."),
@@ -95,7 +107,7 @@ async def upload_dataset(
     }
 
 
-@app.get("/datasets/{dataset_id}", tags=["Datasets"], summary="Obtener informe de un dataset")
+@app.get("/datasets/{dataset_id}", tags=["Datasets"], summary="Obtener informe de un dataset", dependencies=[Depends(require_api_key)])
 def get_dataset(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[str, Any]:
     """Recupera el registro completo del dataset, incluyendo el informe de análisis."""
     record = store.get(user_id, dataset_id)
@@ -104,7 +116,7 @@ def get_dataset(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[st
     return record
 
 
-@app.get("/datasets/{dataset_id}/report.html", tags=["Informes"], summary="Informe HTML del dataset", response_class=HTMLResponse)
+@app.get("/datasets/{dataset_id}/report.html", tags=["Informes"], summary="Informe HTML del dataset", response_class=HTMLResponse, dependencies=[Depends(require_api_key)])
 def get_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> str:
     """Genera y devuelve el informe HTML autocontenido del dataset."""
     record = store.get(user_id, dataset_id)
