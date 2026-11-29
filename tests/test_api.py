@@ -1,4 +1,4 @@
-"""Pruebas básicas de la API FastAPI."""
+"""Pruebas de la API FastAPI: cobertura básica, autenticación opcional y escenarios de error."""
 
 from pathlib import Path
 
@@ -10,12 +10,12 @@ from dataclean.api import app
 
 @pytest.fixture
 def client(tmp_path: Path):
-    # Aislar el almacén
     import os
     os.environ["DATACLEAN_STORE_ROOT"] = str(tmp_path / "store")
-    # Recargar store si es necesario, pero para simplicidad usamos el global
+    os.environ.pop("DATACLEAN_API_KEY", None)
     from dataclean import api as api_mod
     api_mod.store = api_mod.DatasetStore(tmp_path / "store")
+    api_mod.API_KEY = None
     return TestClient(app)
 
 
@@ -49,3 +49,98 @@ def test_upload_and_get(client: TestClient, tmp_path: Path):
     r3 = client.get(f"/datasets/{ds_id}/report.html", params={"user_id": "testuser"})
     assert r3.status_code == 200
     assert "Informe" in r3.text
+
+
+def test_empty_file(client: TestClient):
+    r = client.post("/datasets", files={"file": ("empty.csv", b"", "text/csv")})
+    assert r.status_code == 400
+    assert "vacío" in r.json()["detail"].lower() or "empty" in r.json()["detail"].lower()
+
+
+def test_invalid_file(client: TestClient):
+    r = client.post("/datasets", files={"file": ("bad.txt", b"not a csv", "text/plain")})
+    assert r.status_code == 400
+
+
+def test_not_found(client: TestClient):
+    r = client.get("/datasets/nonexistent", params={"user_id": "testuser"})
+    assert r.status_code == 404
+
+
+def test_user_isolation(client: TestClient, tmp_path: Path):
+    csv = tmp_path / "sample.csv"
+    csv.write_text("a,b\n1,2\n", encoding="utf-8")
+    with csv.open("rb") as f:
+        r = client.post(
+            "/datasets",
+            files={"file": ("sample.csv", f, "text/csv")},
+            params={"user_id": "user1"},
+        )
+    assert r.status_code == 201
+    ds_id = r.json()["dataset_id"]
+
+    r2 = client.get(f"/datasets/{ds_id}", params={"user_id": "user2"})
+    assert r2.status_code == 404
+
+
+def test_auth_required_missing_key(tmp_path: Path):
+    import os
+    os.environ["DATACLEAN_API_KEY"] = "secret123"
+    os.environ["DATACLEAN_STORE_ROOT"] = str(tmp_path / "store")
+    from importlib import reload
+    from dataclean import api as api_mod
+    reload(api_mod)
+    api_mod.store = api_mod.DatasetStore(tmp_path / "store")
+    client = TestClient(api_mod.app)
+
+    csv = tmp_path / "sample.csv"
+    csv.write_text("a,b\n1,2\n", encoding="utf-8")
+    with csv.open("rb") as f:
+        r = client.post(
+            "/datasets",
+            files={"file": ("sample.csv", f, "text/csv")},
+        )
+    assert r.status_code == 401
+
+
+def test_auth_required_wrong_key(tmp_path: Path):
+    import os
+    os.environ["DATACLEAN_API_KEY"] = "secret123"
+    os.environ["DATACLEAN_STORE_ROOT"] = str(tmp_path / "store")
+    from importlib import reload
+    from dataclean import api as api_mod
+    reload(api_mod)
+    api_mod.store = api_mod.DatasetStore(tmp_path / "store")
+    client = TestClient(api_mod.app)
+
+    csv = tmp_path / "sample.csv"
+    csv.write_text("a,b\n1,2\n", encoding="utf-8")
+    with csv.open("rb") as f:
+        r = client.post(
+            "/datasets",
+            files={"file": ("sample.csv", f, "text/csv")},
+            headers={"X-API-Key": "wrong"},
+        )
+    assert r.status_code == 401
+
+
+def test_auth_required_correct_key(tmp_path: Path):
+    import os
+    os.environ["DATACLEAN_API_KEY"] = "secret123"
+    os.environ["DATACLEAN_STORE_ROOT"] = str(tmp_path / "store")
+    from importlib import reload
+    from dataclean import api as api_mod
+    reload(api_mod)
+    api_mod.store = api_mod.DatasetStore(tmp_path / "store")
+    client = TestClient(api_mod.app)
+
+    csv = tmp_path / "sample.csv"
+    csv.write_text("a,b\n1,2\n", encoding="utf-8")
+    with csv.open("rb") as f:
+        r = client.post(
+            "/datasets",
+            files={"file": ("sample.csv", f, "text/csv")},
+            headers={"X-API-Key": "secret123"},
+        )
+    assert r.status_code == 201
+    assert "dataset_id" in r.json()
