@@ -5,6 +5,16 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.50.0] - 2026-11-29
+
+### Añadido
+- Autenticación opcional por API key (header `X-API-Key`) en los endpoints protegidos de la API cuando `DATACLEAN_API_KEY` está configurada.
+- Dependencia `require_api_key` que rechaza solicitudes con clave ausente o incorrecta (HTTP 401).
+- Ampliación de la cobertura de pruebas en `tests/test_api.py`: archivo vacío, archivo inválido, dataset no encontrado, aislamiento por usuario y escenarios de autenticación (clave ausente, incorrecta y correcta).
+
+### Cambiado
+- Actualización de la versión a 0.50.0.
+
 ## [0.49.0] - 2026-11-28
 
 ### Añadido
