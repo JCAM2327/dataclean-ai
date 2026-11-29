@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Fase 41: Ampliación de cobertura de pruebas de la API y escenarios de autenticación (2026-11-29)
 - [x] Fase 40: Pruebas de integración end-to-end para la CLI (2026-11-28)
 - [x] Fase 39: Mejoras en la documentación de la API (OpenAPI) y ejemplos de uso de la CLI (2026-11-27)
 - [x] Fase 38: Intervalos de confianza bootstrap para métricas de clustering adicionales (inercia, Davies-Bouldin, Calinski-Harabasz) (2026-11-26)
@@ -13,8 +14,8 @@
 
 ## En progreso / Siguiente
 
-- [ ] Ampliación de cobertura de pruebas de la API y escenarios de autenticación.
+- [ ] Mejoras en la persistencia y exportación de informes.
 
 ## Pendientes
 
-- Mejoras en la persistencia y exportación de informes.
+- Ninguno adicional identificado.
