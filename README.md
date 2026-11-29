@@ -35,4 +35,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.49.0
+0.50.0
