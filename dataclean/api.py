@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, Security
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 
 from dataclean import __version__
@@ -100,6 +100,9 @@ async def upload_dataset(
         target=target,
     )
     record = store.create(user_id, file.filename or "upload.csv", df, report, content)
+    # Persistir informe HTML para exportación posterior
+    html = render_report_html(record)
+    store.persist_html_report(user_id, record["dataset_id"], html)
     return {
         "dataset_id": record["dataset_id"],
         "summary": record["summary"],
@@ -122,4 +125,49 @@ def get_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> str
     record = store.get(user_id, dataset_id)
     if not record:
         raise HTTPException(status_code=404, detail="Dataset no encontrado.")
-    return render_report_html(record)
+    html = render_report_html(record)
+    # Actualizar persistencia
+    store.persist_html_report(user_id, dataset_id, html)
+    return html
+
+
+@app.get(
+    "/datasets/{dataset_id}/report.html/download",
+    tags=["Informes"],
+    summary="Descargar informe HTML como archivo",
+    dependencies=[Depends(require_api_key)],
+)
+def download_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> FileResponse:
+    """Genera, persiste y devuelve el informe HTML como descarga adjunta."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    html = render_report_html(record)
+    report_path = store.persist_html_report(user_id, dataset_id, html)
+    return FileResponse(
+        path=report_path,
+        media_type="text/html",
+        filename=f"informe_{dataset_id}.html",
+    )
+
+
+@app.get(
+    "/datasets/{dataset_id}/cleaned.csv",
+    tags=["Informes"],
+    summary="Descargar datos limpios (CSV)",
+    dependencies=[Depends(require_api_key)],
+)
+def download_cleaned_csv(dataset_id: str, user_id: str = Depends(get_user_id)) -> FileResponse:
+    """Devuelve el archivo cleaned.csv si el plan de limpieza ha sido aplicado y persistido."""
+    folder = store.dataset_dir(user_id, dataset_id)
+    cleaned_path = folder / "cleaned.csv"
+    if not cleaned_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Datos limpios no disponibles. Aplique el plan de limpieza primero.",
+        )
+    return FileResponse(
+        path=cleaned_path,
+        media_type="text/csv",
+        filename=f"cleaned_{dataset_id}.csv",
+    )
