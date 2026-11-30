@@ -19,6 +19,7 @@ class DatasetStore:
 
     ORIGINAL_STEM = "original"
     SNAPSHOT_FILENAME = "data.parquet"
+    REPORT_HTML = "report.html"
 
     def __init__(self, root: Path | str = "data") -> None:
         self.root = Path(root)
@@ -176,3 +177,16 @@ class DatasetStore:
                     parquet_path.unlink(missing_ok=True)
             except Exception:
                 pass
+
+    def persist_html_report(self, user_id: str, dataset_id: str, html: str) -> Path:
+        """Persiste el informe HTML autocontenido en el directorio del dataset.
+
+        Returns:
+            Path al archivo report.html escrito.
+        """
+        folder = self.dataset_dir(user_id, dataset_id)
+        if not folder.exists():
+            raise FileNotFoundError(dataset_id)
+        report_path = folder / self.REPORT_HTML
+        report_path.write_text(html, encoding="utf-8")
+        return report_path
