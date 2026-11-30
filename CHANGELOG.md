@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.51.0] - 2026-11-30
+
+### Añadido
+- Persistencia automática del informe HTML autocontenido en el directorio del dataset (`report.html`) mediante `DatasetStore.persist_html_report`.
+- Endpoint `GET /datasets/{id}/report.html/download` que genera, persiste y devuelve el informe como archivo adjunto descargable.
+- Endpoint `GET /datasets/{id}/cleaned.csv` para la descarga de datos limpios cuando el plan de limpieza ha sido aplicado y el archivo `cleaned.csv` existe.
+- Cobertura de pruebas para los nuevos endpoints de exportación en `tests/test_api.py`.
+
+### Cambiado
+- El endpoint existente de informe HTML ahora también actualiza la persistencia del archivo.
+- Actualización de la versión a 0.51.0.
+
 ## [0.50.0] - 2026-11-29
 
 ### Añadido
