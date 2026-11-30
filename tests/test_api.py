@@ -51,6 +51,42 @@ def test_upload_and_get(client: TestClient, tmp_path: Path):
     assert "Informe" in r3.text
 
 
+def test_download_report_html(client: TestClient, tmp_path: Path):
+    csv = tmp_path / "sample.csv"
+    csv.write_text("id,valor\n1,10\n2,20\n", encoding="utf-8")
+    with csv.open("rb") as f:
+        r = client.post(
+            "/datasets",
+            files={"file": ("sample.csv", f, "text/csv")},
+            params={"user_id": "testuser"},
+        )
+    assert r.status_code == 201
+    ds_id = r.json()["dataset_id"]
+
+    r2 = client.get(f"/datasets/{ds_id}/report.html/download", params={"user_id": "testuser"})
+    assert r2.status_code == 200
+    assert r2.headers.get("content-type", "").startswith("text/html")
+    assert "Informe" in r2.text
+    assert f"informe_{ds_id}.html" in r2.headers.get("content-disposition", "")
+
+
+def test_download_cleaned_not_available(client: TestClient, tmp_path: Path):
+    csv = tmp_path / "sample.csv"
+    csv.write_text("a,b\n1,2\n", encoding="utf-8")
+    with csv.open("rb") as f:
+        r = client.post(
+            "/datasets",
+            files={"file": ("sample.csv", f, "text/csv")},
+            params={"user_id": "testuser"},
+        )
+    assert r.status_code == 201
+    ds_id = r.json()["dataset_id"]
+
+    r2 = client.get(f"/datasets/{ds_id}/cleaned.csv", params={"user_id": "testuser"})
+    assert r2.status_code == 404
+    assert "limpios" in r2.json()["detail"].lower() or "cleaned" in r2.json()["detail"].lower()
+
+
 def test_empty_file(client: TestClient):
     r = client.post("/datasets", files={"file": ("empty.csv", b"", "text/csv")})
     assert r.status_code == 400
