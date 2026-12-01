@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Exposición de un endpoint para aplicar el plan de limpieza y generar datos limpios de forma explícita (2026-12-01)
 - [x] Mejoras en la persistencia y exportación de informes (2026-11-30)
 - [x] Fase 41: Ampliación de cobertura de pruebas de la API y escenarios de autenticación (2026-11-29)
 - [x] Fase 40: Pruebas de integración end-to-end para la CLI (2026-11-28)
@@ -15,7 +16,7 @@
 
 ## En progreso / Siguiente
 
-- [ ] Exposición de un endpoint para aplicar el plan de limpieza y generar datos limpios de forma explícita.
+- Ninguno identificado.
 
 ## Pendientes
 
