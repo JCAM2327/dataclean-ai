@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.52.0] - 2026-12-01
+
+### Añadido
+- Endpoint `POST /datasets/{id}/apply` que aplica de forma explícita el plan de limpieza almacenado en el informe del dataset.
+- Persistencia automática de los datos limpios (`cleaned.csv` y `cleaned.parquet`) mediante `DatasetStore.update` al ejecutar el endpoint.
+- Actualización del registro del dataset marcando `applied=True`.
+- Cobertura de pruebas en `tests/test_api.py` que verifica la aplicación del plan, la generación del archivo limpio y la descarga posterior.
+
+### Cambiado
+- Actualización de la versión a 0.52.0.
+- Documentación del nuevo endpoint en `README.md`.
+
 ## [0.51.0] - 2026-11-30
 
 ### Añadido
