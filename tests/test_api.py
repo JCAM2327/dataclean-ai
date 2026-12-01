@@ -87,6 +87,38 @@ def test_download_cleaned_not_available(client: TestClient, tmp_path: Path):
     assert "limpios" in r2.json()["detail"].lower() or "cleaned" in r2.json()["detail"].lower()
 
 
+def test_apply_cleaning_plan(client: TestClient, tmp_path: Path):
+    csv = tmp_path / "sample.csv"
+    csv.write_text("id,edad,objetivo\n1,30,1\n2,40,0\n3,35,1\n1,30,1\n", encoding="utf-8")
+    with csv.open("rb") as f:
+        r = client.post(
+            "/datasets",
+            files={"file": ("sample.csv", f, "text/csv")},
+            params={"user_id": "testuser"},
+        )
+    assert r.status_code == 201
+    ds_id = r.json()["dataset_id"]
+
+    # Antes de aplicar, cleaned no debe existir
+    r_before = client.get(f"/datasets/{ds_id}/cleaned.csv", params={"user_id": "testuser"})
+    assert r_before.status_code == 404
+
+    # Aplicar plan
+    r_apply = client.post(f"/datasets/{ds_id}/apply", params={"user_id": "testuser"})
+    assert r_apply.status_code == 200
+    data = r_apply.json()
+    assert data["applied"] is True
+    assert data["dataset_id"] == ds_id
+    assert data["rows_after"] <= data["rows_before"]
+
+    # Después debe poder descargarse
+    r_after = client.get(f"/datasets/{ds_id}/cleaned.csv", params={"user_id": "testuser"})
+    assert r_after.status_code == 200
+    assert r_after.headers.get("content-type", "").startswith("text/csv")
+    assert f"cleaned_{ds_id}.csv" in r_after.headers.get("content-disposition", "")
+    assert b"edad" in r_after.content or b"objetivo" in r_after.content
+
+
 def test_empty_file(client: TestClient):
     r = client.post("/datasets", files={"file": ("empty.csv", b"", "text/csv")})
     assert r.status_code == 400
