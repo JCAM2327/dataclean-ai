@@ -15,6 +15,7 @@ from fastapi.security import APIKeyHeader
 from dataclean import __version__
 from dataclean.cli import analyze_frame
 from dataclean.io import load_dataframe
+from dataclean.plan import apply_plan
 from dataclean.report import render_report_html
 from dataclean.store import DatasetStore
 
@@ -117,6 +118,47 @@ def get_dataset(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[st
     if not record:
         raise HTTPException(status_code=404, detail="Dataset no encontrado.")
     return record
+
+
+@app.post(
+    "/datasets/{dataset_id}/apply",
+    tags=["Datasets"],
+    summary="Aplicar plan de limpieza y generar datos limpios",
+    dependencies=[Depends(require_api_key)],
+)
+def apply_cleaning_plan(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[str, Any]:
+    """Aplica explícitamente el plan de limpieza almacenado en el informe del dataset.
+
+    Genera y persiste el archivo cleaned.csv (y cleaned.parquet si es posible).
+    Actualiza el registro marcando applied=True.
+    """
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+
+    try:
+        original_df = store.load_original(user_id, dataset_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Datos originales no encontrados.") from None
+
+    plan = record.get("report", {}).get("plan") or []
+    if not plan:
+        raise HTTPException(status_code=400, detail="No hay plan de limpieza disponible en el informe.")
+
+    cleaned = apply_plan(original_df, plan)
+
+    # Actualizar registro
+    record["applied"] = True
+    store.update(user_id, dataset_id, record, cleaned=cleaned)
+
+    return {
+        "dataset_id": dataset_id,
+        "applied": True,
+        "rows_before": len(original_df),
+        "rows_after": len(cleaned),
+        "columns_after": len(cleaned.columns),
+        "message": "Plan de limpieza aplicado y datos limpios persistidos.",
+    }
 
 
 @app.get("/datasets/{dataset_id}/report.html", tags=["Informes"], summary="Informe HTML del dataset", response_class=HTMLResponse, dependencies=[Depends(require_api_key)])
