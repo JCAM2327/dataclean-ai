@@ -23,6 +23,7 @@ La API FastAPI expone endpoints documentados en OpenAPI:
 - `GET /health` — estado del servicio
 - `POST /datasets` — carga y análisis de un dataset
 - `GET /datasets/{id}` — recuperación del informe
+- `POST /datasets/{id}/apply` — aplicación explícita del plan de limpieza y generación de datos limpios
 - `GET /datasets/{id}/report.html` — informe HTML
 - `GET /datasets/{id}/report.html/download` — descarga del informe HTML
 - `GET /datasets/{id}/cleaned.csv` — descarga de datos limpios (si el plan fue aplicado)
@@ -37,4 +38,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.51.0
+0.52.0
