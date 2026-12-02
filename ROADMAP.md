@@ -20,4 +20,4 @@
 
 ## Pendientes
 
-- Ninguno adicional identificado.
+- [ ] Exposición de parámetros opcionales en POST /datasets/{id}/apply para sobrescribir selectivamente estrategias de limpieza al aplicar el plan (imputación, multiplicador IQR, etc.).

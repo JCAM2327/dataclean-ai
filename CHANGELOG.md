@@ -5,6 +5,12 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Documentado
+- Revisión del estado del repositorio al 2026-12-02: no se identificaron ítems pendientes en el ROADMAP.
+- Propuesta de siguiente ítem: exposición de parámetros opcionales en el endpoint de aplicación de plan para sobrescritura selectiva de estrategias de limpieza.
+
 ## [0.52.0] - 2026-12-01
 
 ### Añadido
