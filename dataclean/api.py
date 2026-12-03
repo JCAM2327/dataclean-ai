@@ -1,0 +1,271 @@
+"""API FastAPI de DataClean AI con documentación OpenAPI enriquecida y autenticación opcional por API key."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any, Literal
+
+import pandas as pd
+from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, Security
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.security import APIKeyHeader
+
+from dataclean import __version__
+from dataclean.cli import analyze_frame
+from dataclean.io import load_dataframe
+from dataclean.plan import apply_plan
+from dataclean.report import render_report_html
+from dataclean.store import DatasetStore
+
+app = FastAPI(
+    title="DataClean AI",
+    description=(
+        "Plataforma para perfilar datasets tabulares, detectar problemas de calidad, "
+        "generar y aplicar planes de limpieza, detectar variable objetivo, comparar modelos "
+        "baseline e informar importancia de variables. Incluye asesor de estrategias de "
+        "modelado con evaluación de clustering (KMeans) y estabilidad bootstrap."
+    ),
+    version=__version__,
+    openapi_tags=[
+        {"name": "Datasets", "description": "Carga, consulta y gestión de datasets y sus informes."},
+        {"name": "Informes", "description": "Exportación de informes HTML y descarga de datos."},
+        {"name": "Sistema", "description": "Estado del servicio y configuración operativa."},
+    ],
+)
+
+CORS_ORIGINS = os.getenv("DATACLEAN_CORS_ORIGINS", "*").split(",")
+API_KEY = os.getenv("DATACLEAN_API_KEY")
+STORE_ROOT = Path(os.getenv("DATACLEAN_STORE_ROOT", "data"))
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+store = DatasetStore(STORE_ROOT)
+
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def get_user_id(user_id: str = Query("anonymous", description="Identificador del usuario para aislamiento de datos.")) -> str:
+    return user_id
+
+
+def require_api_key(api_key: str | None = Security(api_key_header)) -> str | None:
+    """Valida la API key si DATACLEAN_API_KEY está configurada."""
+    if API_KEY is None:
+        return None
+    if api_key != API_KEY:
+        raise HTTPException(status_code=401, detail="API key inválida o ausente.")
+    return api_key
+
+
+@app.get("/health", tags=["Sistema"], summary="Estado del servicio")
+def health() -> dict[str, str]:
+    """Devuelve el estado operativo y la versión actual."""
+    return {"status": "ok", "version": __version__}
+
+
+@app.post("/datasets", status_code=201, tags=["Datasets"], summary="Cargar y analizar un dataset", dependencies=[Depends(require_api_key)])
+async def upload_dataset(
+    file: UploadFile = File(..., description="Archivo tabular (CSV, Excel o Parquet)."),
+    target: str | None = Query(None, description="Nombre de la columna objetivo. Si se omite, se infiere."),
+    bootstrap_resamples: int = Query(20, ge=1, le=100, description="Número de remuestreos bootstrap para el asesor."),
+    user_id: str = Depends(get_user_id),
+) -> dict[str, Any]:
+    """Carga un dataset, ejecuta el análisis completo (perfil, calidad, plan, modelos, asesor) y lo persiste.
+
+    Retorna el identificador del dataset y un resumen del informe.
+    """
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Archivo vacío.")
+    try:
+        tmp = Path("/tmp") / (file.filename or "upload.csv")
+        tmp.write_bytes(content)
+        df = load_dataframe(str(tmp))
+        tmp.unlink(missing_ok=True)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"No se pudo cargar el archivo: {exc}") from exc
+
+    report, _ = analyze_frame(
+        df,
+        source=file.filename or "upload",
+        bootstrap_resamples=bootstrap_resamples,
+        target=target,
+    )
+    record = store.create(user_id, file.filename or "upload.csv", df, report, content)
+    html = render_report_html(record)
+    store.persist_html_report(user_id, record["dataset_id"], html)
+    return {
+        "dataset_id": record["dataset_id"],
+        "summary": record["summary"],
+        "advisor": report.get("advisor"),
+    }
+
+
+@app.get("/datasets/{dataset_id}", tags=["Datasets"], summary="Obtener informe de un dataset", dependencies=[Depends(require_api_key)])
+def get_dataset(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[str, Any]:
+    """Recupera el registro completo del dataset, incluyendo el informe de análisis."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    return record
+
+
+@app.post(
+    "/datasets/{dataset_id}/apply",
+    tags=["Datasets"],
+    summary="Aplicar plan de limpieza y generar datos limpios",
+    dependencies=[Depends(require_api_key)],
+)
+def apply_cleaning_plan(
+    dataset_id: str,
+    user_id: str = Depends(get_user_id),
+    impute_numeric: Literal["median", "mean", "mode", "constant"] | None = Query(
+        None, description="Sobrescribe la estrategia de imputación por defecto para columnas numéricas."
+    ),
+    impute_categorical: Literal["mode", "median", "mean", "constant"] | None = Query(
+        None, description="Sobrescribe la estrategia de imputación por defecto para columnas categóricas."
+    ),
+    impute_constant_value: str | None = Query(
+        None, description="Valor constante a usar cuando la estrategia de imputación es 'constant'."
+    ),
+    clip_outliers_iqr_multiplier: float | None = Query(
+        None, ge=0.0, description="Multiplicador IQR para clipping de outliers. <=0 desactiva el clipping. Si se omite, se usa el valor del plan original."
+    ),
+) -> dict[str, Any]:
+    """Aplica explícitamente el plan de limpieza almacenado en el informe del dataset.
+
+    Opcionalmente sobrescribe selectivamente estrategias de limpieza (imputación y multiplicador IQR)
+    reconstruyendo el plan sobre los datos originales antes de aplicarlo.
+    Genera y persiste el archivo cleaned.csv (y cleaned.parquet si es posible).
+    Actualiza el registro marcando applied=True.
+    """
+    from dataclean.plan import build_cleaning_plan
+
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+
+    try:
+        original_df = store.load_original(user_id, dataset_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Datos originales no encontrados.") from None
+
+    report = record.get("report") or {}
+    original_plan = report.get("plan") or []
+    if not original_plan and not any([impute_numeric, impute_categorical, clip_outliers_iqr_multiplier is not None]):
+        raise HTTPException(status_code=400, detail="No hay plan de limpieza disponible en el informe.")
+
+    overrides = {
+        "impute_numeric": impute_numeric,
+        "impute_categorical": impute_categorical,
+        "impute_constant_value": impute_constant_value,
+        "clip_outliers_iqr_multiplier": clip_outliers_iqr_multiplier,
+    }
+    has_overrides = any(v is not None for v in overrides.values())
+
+    if has_overrides:
+        strategies: dict[str, Any] = {}
+        if impute_numeric:
+            strategies["__numeric__"] = impute_numeric
+        if impute_categorical:
+            strategies["__categorical__"] = impute_categorical
+        if impute_constant_value is not None:
+            if impute_numeric == "constant":
+                strategies["__numeric__"] = {"strategy": "constant", "value": impute_constant_value}
+            if impute_categorical == "constant":
+                strategies["__categorical__"] = {"strategy": "constant", "value": impute_constant_value}
+
+        target_col = report.get("target", {}).get("column")
+        multiplier = clip_outliers_iqr_multiplier if clip_outliers_iqr_multiplier is not None else 1.5
+
+        plan = build_cleaning_plan(
+            original_df,
+            imputation_strategies=strategies or None,
+            target=target_col,
+            clip_outliers_iqr_multiplier=multiplier,
+        )
+        report["plan"] = plan
+        report["plan_overrides"] = {k: v for k, v in overrides.items() if v is not None}
+        record["report"] = report
+    else:
+        plan = original_plan
+
+    if not plan:
+        raise HTTPException(status_code=400, detail="No se pudo generar un plan de limpieza con los parámetros proporcionados.")
+
+    cleaned = apply_plan(original_df, plan)
+
+    record["applied"] = True
+    store.update(user_id, dataset_id, record, cleaned=cleaned)
+
+    return {
+        "dataset_id": dataset_id,
+        "applied": True,
+        "rows_before": len(original_df),
+        "rows_after": len(cleaned),
+        "columns_after": len(cleaned.columns),
+        "plan_steps": len(plan),
+        "overrides_applied": has_overrides,
+        "message": "Plan de limpieza aplicado y datos limpios persistidos." + (" (con sobrescrituras)" if has_overrides else ""),
+    }
+
+
+@app.get("/datasets/{dataset_id}/report.html", tags=["Informes"], summary="Informe HTML del dataset", response_class=HTMLResponse, dependencies=[Depends(require_api_key)])
+def get_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> str:
+    """Genera y devuelve el informe HTML autocontenido del dataset."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    html = render_report_html(record)
+    store.persist_html_report(user_id, dataset_id, html)
+    return html
+
+
+@app.get(
+    "/datasets/{dataset_id}/report.html/download",
+    tags=["Informes"],
+    summary="Descargar informe HTML como archivo",
+    dependencies=[Depends(require_api_key)],
+)
+def download_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> FileResponse:
+    """Genera, persiste y devuelve el informe HTML como descarga adjunta."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    html = render_report_html(record)
+    report_path = store.persist_html_report(user_id, dataset_id, html)
+    return FileResponse(
+        path=report_path,
+        media_type="text/html",
+        filename=f"informe_{dataset_id}.html",
+    )
+
+
+@app.get(
+    "/datasets/{dataset_id}/cleaned.csv",
+    tags=["Informes"],
+    summary="Descargar datos limpios (CSV)",
+    dependencies=[Depends(require_api_key)],
+)
+def download_cleaned_csv(dataset_id: str, user_id: str = Depends(get_user_id)) -> FileResponse:
+    """Devuelve el archivo cleaned.csv si el plan de limpieza ha sido aplicado y persistido."""
+    folder = store.dataset_dir(user_id, dataset_id)
+    cleaned_path = folder / "cleaned.csv"
+    if not cleaned_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Datos limpios no disponibles. Aplique el plan de limpieza primero.",
+        )
+    return FileResponse(
+        path=cleaned_path,
+        media_type="text/csv",
+        filename=f"cleaned_{dataset_id}.csv",
+    )
