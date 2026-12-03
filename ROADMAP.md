@@ -1,0 +1,24 @@
+# ROADMAP
+
+## Completadas
+
+- [x] Exposición de parámetros opcionales en POST /datasets/{id}/apply para sobrescribir selectivamente estrategias de limpieza al aplicar el plan (imputación, multiplicador IQR, etc.) (2026-12-03)
+- [x] Exposición de un endpoint para aplicar el plan de limpieza y generar datos limpios de forma explícita (2026-12-01)
+- [x] Mejoras en la persistencia y exportación de informes (2026-11-30)
+- [x] Fase 41: Ampliación de cobertura de pruebas de la API y escenarios de autenticación (2026-11-29)
+- [x] Fase 40: Pruebas de integración end-to-end para la CLI (2026-11-28)
+- [x] Fase 39: Mejoras en la documentación de la API (OpenAPI) y ejemplos de uso de la CLI (2026-11-27)
+- [x] Fase 38: Intervalos de confianza bootstrap para métricas de clustering adicionales (inercia, Davies-Bouldin, Calinski-Harabasz) (2026-11-26)
+- [x] Fase 37: Exposición del parámetro de remuestreos bootstrap en la CLI e integración del asesor en el flujo CLI (2026-11-25)
+- [x] Fase 36: Exposición completa del parámetro de remuestreos bootstrap en la API (2026-11-24)
+- [x] Fase 35: Configuración del número de remuestreos bootstrap en el asesor (2026-11-23)
+- [x] Fase 34: Evaluación bootstrap de la estabilidad de la silueta (2026-11-22)
+- [x] Fases anteriores: perfilado, calidad, planes de limpieza, detección de objetivo, comparación de modelos, API FastAPI, informes HTML, asesor de modelado, métricas de clustering, etc.
+
+## En progreso / Siguiente
+
+- Ninguno identificado.
+
+## Pendientes
+
+- Ninguno identificado.
