@@ -139,10 +139,26 @@ def apply_cleaning_plan(
     clip_outliers_iqr_multiplier: float | None = Query(
         None, ge=0.0, description="Multiplicador IQR para clipping de outliers. <=0 desactiva el clipping. Si se omite, se usa el valor del plan original."
     ),
+    scale_numeric: bool | None = Query(
+        None, description="Sobrescribe si se aplica estandarización numérica (z-score) en el plan reconstruido."
+    ),
+    encode_categorical: Literal["onehot", "ordinal"] | None = Query(
+        None, description="Sobrescribe la codificación de columnas categóricas: 'onehot' u 'ordinal'."
+    ),
+    onehot_drop_first: bool | None = Query(
+        None, description="Si encode_categorical='onehot', indica si se omite la primera categoría."
+    ),
+    drop_low_variance_threshold: float | None = Query(
+        None, ge=0.0, description="Umbral de desviación estándar para excluir columnas numéricas de baja varianza. None desactiva."
+    ),
+    drop_high_correlation_threshold: float | None = Query(
+        None, ge=0.0, le=1.0, description="Umbral de correlación absoluta para excluir una de cada par altamente correlacionado. None desactiva."
+    ),
 ) -> dict[str, Any]:
     """Aplica explícitamente el plan de limpieza almacenado en el informe del dataset.
 
-    Opcionalmente sobrescribe selectivamente estrategias de limpieza (imputación y multiplicador IQR)
+    Opcionalmente sobrescribe selectivamente estrategias de limpieza (imputación, multiplicador IQR,
+    escalado numérico, codificación categórica, umbrales de baja varianza y alta correlación)
     reconstruyendo el plan sobre los datos originales antes de aplicarlo.
     Genera y persiste el archivo cleaned.csv (y cleaned.parquet si es posible).
     Actualiza el registro marcando applied=True.
@@ -168,6 +184,11 @@ def apply_cleaning_plan(
         "impute_categorical": impute_categorical,
         "impute_constant_value": impute_constant_value,
         "clip_outliers_iqr_multiplier": clip_outliers_iqr_multiplier,
+        "scale_numeric": scale_numeric,
+        "encode_categorical": encode_categorical,
+        "onehot_drop_first": onehot_drop_first,
+        "drop_low_variance_threshold": drop_low_variance_threshold,
+        "drop_high_correlation_threshold": drop_high_correlation_threshold,
     }
     has_overrides = any(v is not None for v in overrides.values())
 
@@ -191,6 +212,11 @@ def apply_cleaning_plan(
             imputation_strategies=strategies or None,
             target=target_col,
             clip_outliers_iqr_multiplier=multiplier,
+            scale_numeric=scale_numeric if scale_numeric is not None else False,
+            encode_categorical=encode_categorical,
+            onehot_drop_first=onehot_drop_first if onehot_drop_first is not None else False,
+            drop_low_variance_threshold=drop_low_variance_threshold,
+            drop_high_correlation_threshold=drop_high_correlation_threshold,
         )
         report["plan"] = plan
         report["plan_overrides"] = {k: v for k, v in overrides.items() if v is not None}
