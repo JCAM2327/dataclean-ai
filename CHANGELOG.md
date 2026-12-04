@@ -8,6 +8,17 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Añadido
+- Parámetros opcionales en `POST /datasets/{id}/apply` para sobrescribir selectivamente estrategias de limpieza al aplicar el plan: `scale_numeric`, `encode_categorical`, `onehot_drop_first`, `drop_low_variance_threshold` y `drop_high_correlation_threshold`.
+- Reconstrucción del plan de limpieza incluyendo escalado numérico, codificación categórica y umbrales de exclusión de baja varianza/alta correlación cuando se proporcionan sobrescrituras.
+- Persistencia de las nuevas sobrescrituras en el informe del dataset (`plan_overrides`).
+- Cobertura de pruebas para la aplicación del plan con sobrescrituras de escalado y codificación.
+
+### Cambiado
+- Actualización de la versión a 0.54.0.
+
+## [0.53.0] - 2026-12-03
+
+### Añadido
 - Parámetros opcionales en `POST /datasets/{id}/apply` para sobrescribir selectivamente estrategias de limpieza al aplicar el plan: `impute_numeric`, `impute_categorical`, `impute_constant_value` y `clip_outliers_iqr_multiplier`.
 - Reconstrucción del plan de limpieza sobre los datos originales cuando se proporcionan sobrescrituras.
 - Persistencia de las sobrescrituras aplicadas en el informe del dataset (`plan_overrides`).
