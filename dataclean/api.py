@@ -25,7 +25,9 @@ app = FastAPI(
         "Plataforma para perfilar datasets tabulares, detectar problemas de calidad, "
         "generar y aplicar planes de limpieza, detectar variable objetivo, comparar modelos "
         "baseline e informar importancia de variables. Incluye asesor de estrategias de "
-        "modelado con evaluación de clustering (KMeans) y estabilidad bootstrap."
+        "modelado con evaluación de clustering (KMeans) y estabilidad bootstrap. "
+        "El endpoint de aplicación del plan admite sobrescrituras selectivas de estrategias "
+        "de limpieza documentadas de forma completa en OpenAPI."
     ),
     version=__version__,
     openapi_tags=[
@@ -121,38 +123,46 @@ def get_dataset(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[st
 @app.post(
     "/datasets/{dataset_id}/apply",
     tags=["Datasets"],
-    summary="Aplicar plan de limpieza y generar datos limpios",
+    summary="Aplicar plan de limpieza con sobrescrituras opcionales",
+    description=(
+        "Aplica explícitamente el plan de limpieza almacenado en el informe del dataset. "
+        "Opcionalmente sobrescribe selectivamente estrategias de limpieza reconstruyendo el plan "
+        "sobre los datos originales antes de aplicarlo. Parámetros de sobrescritura documentados: "
+        "imputación numérica/categórica, valor constante, multiplicador IQR, escalado numérico, "
+        "codificación categórica (onehot/ordinal), drop_first para one-hot, umbral de baja varianza "
+        "y umbral de alta correlación. Genera y persiste cleaned.csv. Actualiza applied=True."
+    ),
     dependencies=[Depends(require_api_key)],
 )
 def apply_cleaning_plan(
     dataset_id: str,
     user_id: str = Depends(get_user_id),
     impute_numeric: Literal["median", "mean", "mode", "constant"] | None = Query(
-        None, description="Sobrescribe la estrategia de imputación por defecto para columnas numéricas."
+        None, description="Sobrescribe la estrategia de imputación por defecto para columnas numéricas. Valores: median, mean, mode, constant."
     ),
     impute_categorical: Literal["mode", "median", "mean", "constant"] | None = Query(
-        None, description="Sobrescribe la estrategia de imputación por defecto para columnas categóricas."
+        None, description="Sobrescribe la estrategia de imputación por defecto para columnas categóricas. Valores: mode, median, mean, constant."
     ),
     impute_constant_value: str | None = Query(
-        None, description="Valor constante a usar cuando la estrategia de imputación es 'constant'."
+        None, description="Valor constante a usar cuando la estrategia de imputación es 'constant' (aplica a numérico o categórico según corresponda)."
     ),
     clip_outliers_iqr_multiplier: float | None = Query(
-        None, ge=0.0, description="Multiplicador IQR para clipping de outliers. <=0 desactiva el clipping. Si se omite, se usa el valor del plan original."
+        None, ge=0.0, description="Multiplicador IQR para clipping de outliers. <=0 desactiva el clipping. Si se omite, se usa el valor del plan original (por defecto 1.5)."
     ),
     scale_numeric: bool | None = Query(
-        None, description="Sobrescribe si se aplica estandarización numérica (z-score) en el plan reconstruido."
+        None, description="Sobrescribe si se aplica estandarización numérica (z-score) en el plan reconstruido. True activa, False desactiva."
     ),
     encode_categorical: Literal["onehot", "ordinal"] | None = Query(
-        None, description="Sobrescribe la codificación de columnas categóricas: 'onehot' u 'ordinal'."
+        None, description="Sobrescribe la codificación de columnas categóricas: 'onehot' (variables dummy) u 'ordinal' (por frecuencia)."
     ),
     onehot_drop_first: bool | None = Query(
-        None, description="Si encode_categorical='onehot', indica si se omite la primera categoría."
+        None, description="Si encode_categorical='onehot', indica si se omite la primera categoría (evita multicolinealidad). Por defecto False."
     ),
     drop_low_variance_threshold: float | None = Query(
-        None, ge=0.0, description="Umbral de desviación estándar para excluir columnas numéricas de baja varianza. None desactiva."
+        None, ge=0.0, description="Umbral de desviación estándar para excluir columnas numéricas de baja varianza. None o 0 desactiva la exclusión."
     ),
     drop_high_correlation_threshold: float | None = Query(
-        None, ge=0.0, le=1.0, description="Umbral de correlación absoluta para excluir una de cada par altamente correlacionado. None desactiva."
+        None, ge=0.0, le=1.0, description="Umbral de correlación absoluta (Pearson) para excluir una de cada par altamente correlacionado. None desactiva. Rango (0, 1)."
     ),
 ) -> dict[str, Any]:
     """Aplica explícitamente el plan de limpieza almacenado en el informe del dataset.
@@ -162,6 +172,7 @@ def apply_cleaning_plan(
     reconstruyendo el plan sobre los datos originales antes de aplicarlo.
     Genera y persiste el archivo cleaned.csv (y cleaned.parquet si es posible).
     Actualiza el registro marcando applied=True.
+    Todos los parámetros de sobrescritura están documentados en OpenAPI con descripciones precisas y restricciones.
     """
     from dataclean.plan import build_cleaning_plan
 

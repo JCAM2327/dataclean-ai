@@ -57,3 +57,26 @@ def test_apply_with_scale_and_encode_overrides(client: TestClient):
     plan_actions = [step["action"] for step in report.get("plan", [])]
     assert "scale_standard" in plan_actions or any("scale" in a for a in plan_actions)
     assert any("encode" in a for a in plan_actions)
+
+
+def test_openapi_schema_includes_override_parameters():
+    """Verifica que el esquema OpenAPI documenta todos los parámetros de sobrescritura del endpoint apply."""
+    client = TestClient(app)
+    schema = client.get("/openapi.json").json()
+    paths = schema.get("paths", {})
+    apply_path = paths.get("/datasets/{dataset_id}/apply", {})
+    post_op = apply_path.get("post", {})
+    parameters = post_op.get("parameters", [])
+    param_names = {p.get("name") for p in parameters if p.get("in") == "query"}
+    expected = {
+        "impute_numeric",
+        "impute_categorical",
+        "impute_constant_value",
+        "clip_outliers_iqr_multiplier",
+        "scale_numeric",
+        "encode_categorical",
+        "onehot_drop_first",
+        "drop_low_variance_threshold",
+        "drop_high_correlation_threshold",
+    }
+    assert expected.issubset(param_names), f"Faltan parámetros en OpenAPI: {expected - param_names}"

@@ -7,6 +7,19 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-05
+
+### Añadido
+- Documentación OpenAPI consolidada y enriquecida para todos los parámetros de sobrescritura del endpoint `POST /datasets/{id}/apply` (imputación, multiplicador IQR, escalado, codificación, umbrales de varianza y correlación).
+- Descripciones precisas, restricciones de valores y aclaraciones de comportamiento en el esquema OpenAPI del endpoint de aplicación del plan.
+- Prueba de verificación de la presencia de los parámetros de sobrescritura en el esquema OpenAPI generado.
+
+### Cambiado
+- Actualización de la versión a 0.55.0.
+- Mejora de la descripción del endpoint y de la aplicación en OpenAPI para reflejar el soporte completo de sobrescrituras.
+
+## [0.54.0] - 2026-12-04
+
 ### Añadido
 - Parámetros opcionales en `POST /datasets/{id}/apply` para sobrescribir selectivamente estrategias de limpieza al aplicar el plan: `scale_numeric`, `encode_categorical`, `onehot_drop_first`, `drop_low_variance_threshold` y `drop_high_correlation_threshold`.
 - Reconstrucción del plan de limpieza incluyendo escalado numérico, codificación categórica y umbrales de exclusión de baja varianza/alta correlación cuando se proporcionan sobrescrituras.

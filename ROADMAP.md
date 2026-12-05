@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Consolidación de la documentación OpenAPI de todos los parámetros de sobrescritura del endpoint de aplicación del plan de limpieza (2026-12-05)
 - [x] Exposición de parámetros opcionales en POST /datasets/{id}/apply para sobrescribir selectivamente estrategias de limpieza al aplicar el plan (escalado numérico, codificación categórica, umbrales de baja varianza y alta correlación) (2026-12-04)
 - [x] Exposición de parámetros opcionales en POST /datasets/{id}/apply para sobrescribir selectivamente estrategias de limpieza al aplicar el plan (imputación, multiplicador IQR, etc.) (2026-12-03)
 - [x] Exposición de un endpoint para aplicar el plan de limpieza y generar datos limpios de forma explícita (2026-12-01)
