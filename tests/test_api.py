@@ -59,6 +59,53 @@ def test_apply_with_scale_and_encode_overrides(client: TestClient):
     assert any("encode" in a for a in plan_actions)
 
 
+def test_apply_with_combined_overrides(client: TestClient):
+    """Verifica aplicación simultánea de múltiples sobrescrituras (imputación, escalado, codificación y umbrales)."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 100.0, None, 3.0],
+        "num2": [10.0, 20.0, 30.0, 40.0, 50.0],
+        "cat": ["a", "b", "a", "b", "c"],
+        "target": [0, 1, 0, 1, 0],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("combined.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    apply_resp = client.post(
+        f"/datasets/{dataset_id}/apply",
+        params={
+            "user_id": "test",
+            "impute_numeric": "median",
+            "impute_categorical": "mode",
+            "clip_outliers_iqr_multiplier": 1.5,
+            "scale_numeric": True,
+            "encode_categorical": "onehot",
+            "onehot_drop_first": True,
+            "drop_low_variance_threshold": 0.01,
+            "drop_high_correlation_threshold": 0.95,
+        },
+    )
+    assert apply_resp.status_code == 200
+    data = apply_resp.json()
+    assert data["applied"] is True
+    assert data["overrides_applied"] is True
+    assert data["rows_after"] > 0
+
+    get_resp = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"})
+    report = get_resp.json()["report"]
+    overrides = report.get("plan_overrides", {})
+    assert overrides.get("impute_numeric") == "median"
+    assert overrides.get("scale_numeric") is True
+    assert overrides.get("encode_categorical") == "onehot"
+    assert "plan" in report
+    assert len(report["plan"]) > 0
+
+
 def test_openapi_schema_includes_override_parameters():
     """Verifica que el esquema OpenAPI documenta todos los parámetros de sobrescritura del endpoint apply."""
     client = TestClient(app)

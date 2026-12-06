@@ -7,6 +7,15 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-06
+
+### Añadido
+- Prueba de integración `test_apply_with_combined_overrides` que verifica la aplicación simultánea de múltiples sobrescrituras en `POST /datasets/{id}/apply` (imputación numérica/categórica, multiplicador IQR, escalado, codificación one-hot con drop_first, umbrales de baja varianza y alta correlación).
+- Verificación de persistencia de `plan_overrides` y de la regeneración del plan bajo combinación de parámetros.
+
+### Cambiado
+- Actualización de la versión a 0.56.0.
+
 ## [0.55.0] - 2026-12-05
 
 ### Añadido
