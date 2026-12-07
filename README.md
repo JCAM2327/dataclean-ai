@@ -14,7 +14,7 @@ pip install -r requirements.txt
 python -m dataclean.cli examples/sample.csv --bootstrap-resamples 30
 ```
 
-Consulte [docs/cli-examples.md](docs/cli-examples.md) para ejemplos adicionales (aplicación del plan, preprocesamiento, exportación).
+Consulte [docs/cli-examples.md](docs/cli-examples.md) para ejemplos adicionales (aplicación del plan, preprocesamiento, exportación y sobrescrituras combinadas en la API).
 
 ## API
 
@@ -23,7 +23,7 @@ La API FastAPI expone endpoints documentados en OpenAPI:
 - `GET /health` — estado del servicio
 - `POST /datasets` — carga y análisis de un dataset
 - `GET /datasets/{id}` — recuperación del informe
-- `POST /datasets/{id}/apply` — aplicación explícita del plan de limpieza y generación de datos limpios (soporta parámetros opcionales de sobrescritura: impute_numeric, impute_categorical, clip_outliers_iqr_multiplier, scale_numeric, encode_categorical, onehot_drop_first, drop_low_variance_threshold, drop_high_correlation_threshold; documentación OpenAPI consolidada)
+- `POST /datasets/{id}/apply` — aplicación explícita del plan de limpieza y generación de datos limpios (soporta parámetros opcionales de sobrescritura: impute_numeric, impute_categorical, clip_outliers_iqr_multiplier, scale_numeric, encode_categorical, onehot_drop_first, drop_low_variance_threshold, drop_high_correlation_threshold; documentación OpenAPI consolidada y ejemplos de uso combinado)
 - `GET /datasets/{id}/report.html` — informe HTML
 - `GET /datasets/{id}/report.html/download` — descarga del informe HTML
 - `GET /datasets/{id}/cleaned.csv` — descarga de datos limpios (si el plan fue aplicado)
@@ -38,4 +38,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.56.0
+0.57.0

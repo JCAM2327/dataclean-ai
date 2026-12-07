@@ -31,6 +31,16 @@ python -m dataclean.cli datos.csv \
   --bootstrap-resamples 40
 ```
 
+## Ejemplos de la API: aplicación del plan con sobrescrituras combinadas
+
+El endpoint `POST /datasets/{dataset_id}/apply` admite múltiples parámetros de sobrescritura en una sola llamada. Ejemplo con imputación, escalado, codificación y umbrales:
+
+```bash
+curl -X POST "http://localhost:8000/datasets/DATASET_ID/apply?user_id=anonymous&impute_numeric=median&impute_categorical=mode&scale_numeric=true&encode_categorical=onehot&onehot_drop_first=true&drop_low_variance_threshold=0.01&drop_high_correlation_threshold=0.95"
+```
+
+Tras la aplicación, los datos limpios pueden descargarse desde `GET /datasets/DATASET_ID/cleaned.csv`.
+
 ## Ayuda completa
 
 ```bash

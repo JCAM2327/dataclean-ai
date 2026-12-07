@@ -7,6 +7,15 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-07
+
+### Añadido
+- Ejemplos de uso combinado de parámetros de sobrescritura en `docs/cli-examples.md` para el endpoint `POST /datasets/{id}/apply`.
+- Aclaración en la descripción OpenAPI del endpoint de aplicación sobre la posibilidad de combinar múltiples sobrescrituras en una sola llamada.
+
+### Cambiado
+- Actualización de la versión a 0.57.0.
+
 ## [0.56.0] - 2026-12-06
 
 ### Añadido

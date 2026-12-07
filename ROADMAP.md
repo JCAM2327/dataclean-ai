@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Documentación de ejemplos de uso combinado de sobrescrituras en `docs/cli-examples.md` y aclaración en descripción OpenAPI del endpoint de aplicación (2026-12-07)
 - [x] Ampliación de cobertura de pruebas de integración para escenarios de sobrescritura combinados en el endpoint de aplicación del plan (2026-12-06)
 - [x] Consolidación de la documentación OpenAPI de todos los parámetros de sobrescritura del endpoint de aplicación del plan de limpieza (2026-12-05)
 - [x] Exposición de parámetros opcionales en POST /datasets/{id}/apply para sobrescribir selectivamente estrategias de limpieza al aplicar el plan (escalado numérico, codificación categórica, umbrales de baja varianza y alta correlación) (2026-12-04)
