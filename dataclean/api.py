@@ -127,7 +127,9 @@ def get_dataset(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[st
     description=(
         "Aplica explícitamente el plan de limpieza almacenado en el informe del dataset. "
         "Opcionalmente sobrescribe selectivamente estrategias de limpieza reconstruyendo el plan "
-        "sobre los datos originales antes de aplicarlo. Parámetros de sobrescritura documentados: "
+        "sobre los datos originales antes de aplicarlo. Los parámetros de sobrescritura pueden combinarse "
+        "libremente en una sola llamada (ej.: impute_numeric=median, scale_numeric=true, encode_categorical=onehot, "
+        "onehot_drop_first=true, drop_low_variance_threshold=0.01). Parámetros documentados: "
         "imputación numérica/categórica, valor constante, multiplicador IQR, escalado numérico, "
         "codificación categórica (onehot/ordinal), drop_first para one-hot, umbral de baja varianza "
         "y umbral de alta correlación. Genera y persiste cleaned.csv. Actualiza applied=True."
@@ -173,6 +175,7 @@ def apply_cleaning_plan(
     Genera y persiste el archivo cleaned.csv (y cleaned.parquet si es posible).
     Actualiza el registro marcando applied=True.
     Todos los parámetros de sobrescritura están documentados en OpenAPI con descripciones precisas y restricciones.
+    Los parámetros pueden combinarse en una sola solicitud.
     """
     from dataclean.plan import build_cleaning_plan
 
