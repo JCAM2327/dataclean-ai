@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Endpoint de reanálisis posterior a la limpieza con parámetros opcionales de objetivo y remuestreos bootstrap (2026-12-08)
 - [x] Documentación de ejemplos de uso combinado de sobrescrituras en `docs/cli-examples.md` y aclaración en descripción OpenAPI del endpoint de aplicación (2026-12-07)
 - [x] Ampliación de cobertura de pruebas de integración para escenarios de sobrescritura combinados en el endpoint de aplicación del plan (2026-12-06)
 - [x] Consolidación de la documentación OpenAPI de todos los parámetros de sobrescritura del endpoint de aplicación del plan de limpieza (2026-12-05)
