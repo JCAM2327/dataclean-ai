@@ -24,6 +24,7 @@ La API FastAPI expone endpoints documentados en OpenAPI:
 - `POST /datasets` — carga y análisis de un dataset
 - `GET /datasets/{id}` — recuperación del informe
 - `POST /datasets/{id}/apply` — aplicación explícita del plan de limpieza y generación de datos limpios (soporta parámetros opcionales de sobrescritura: impute_numeric, impute_categorical, clip_outliers_iqr_multiplier, scale_numeric, encode_categorical, onehot_drop_first, drop_low_variance_threshold, drop_high_correlation_threshold; documentación OpenAPI consolidada y ejemplos de uso combinado)
+- `POST /datasets/{id}/reanalyze` — reanálisis del dataset (datos limpios u originales) con parámetros opcionales de objetivo y remuestreos bootstrap
 - `GET /datasets/{id}/report.html` — informe HTML
 - `GET /datasets/{id}/report.html/download` — descarga del informe HTML
 - `GET /datasets/{id}/cleaned.csv` — descarga de datos limpios (si el plan fue aplicado)
@@ -38,4 +39,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.57.0
+0.58.0
