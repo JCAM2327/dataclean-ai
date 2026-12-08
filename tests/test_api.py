@@ -127,3 +127,28 @@ def test_openapi_schema_includes_override_parameters():
         "drop_high_correlation_threshold",
     }
     assert expected.issubset(param_names), f"Faltan parámetros en OpenAPI: {expected - param_names}"
+
+
+def test_reanalyze_endpoint(client: TestClient):
+    """Verifica que el endpoint de reanálisis actualiza el informe con nuevos parámetros."""
+    # Upload
+    csv = b"a,b,target\n1,2,0\n3,4,1\n5,6,0\n7,8,1\n"
+    r = client.post("/datasets", files={"file": ("t.csv", csv, "text/csv")})
+    assert r.status_code == 201
+    did = r.json()["dataset_id"]
+
+    # Reanalyze with explicit target and higher bootstrap
+    r2 = client.post(
+        f"/datasets/{did}/reanalyze",
+        params={"target": "target", "bootstrap_resamples": 5, "use_cleaned": False},
+    )
+    assert r2.status_code == 200
+    body = r2.json()
+    assert body["dataset_id"] == did
+    assert "summary" in body
+    assert "advisor" in body
+    assert body["source"] == "original"
+
+    # Verify persistence
+    rec = client.get(f"/datasets/{did}").json()
+    assert rec["report"]["target"]["column"] == "target"
