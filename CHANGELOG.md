@@ -7,6 +7,9 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido
+- Registro de revisión de estado del repositorio (ausencia de ítems pendientes) y propuesta de siguiente paso en `docs/diario/2026-12-09.md` y `ROADMAP.md`.
+
 ## [0.58.0] - 2026-12-08
 
 ### Añadido

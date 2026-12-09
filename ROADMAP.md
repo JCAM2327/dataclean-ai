@@ -26,4 +26,4 @@
 
 ## Pendientes
 
-- Ninguno identificado.
+- [ ] Adición de métricas de impacto del plan de limpieza en el informe HTML (comparación antes/después de issues, filas, columnas y estadísticas relevantes) (propuesto 2026-12-09)
