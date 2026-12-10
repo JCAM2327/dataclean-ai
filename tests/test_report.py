@@ -67,3 +67,31 @@ def test_html_includes_cluster_distribution():
     assert "50.0%" in html
     assert "Inercia" in html
     assert "12.34" in html
+
+
+def test_html_includes_cleaning_impact():
+    record = {
+        "filename": "test.csv",
+        "dataset_id": "abc",
+        "created_at": "2026-12-10",
+        "applied": True,
+        "summary": {"issue_count": 2},
+        "report": {
+            "issues": [],
+            "plan": [],
+            "target": {"found": False},
+            "modeling": {},
+            "impact": {
+                "before": {"rows": 100, "columns": 5, "duplicate_rows": 10, "issue_count": 8, "high_or_critical": 2},
+                "after": {"rows": 90, "columns": 4, "duplicate_rows": 0, "issue_count": 1, "high_or_critical": 0},
+                "delta": {"rows_removed": 10, "columns_removed": 1, "issues_resolved": 7},
+            },
+        },
+    }
+    html = render_report_html(record)
+    assert "Impacto de la limpieza" in html
+    assert "Antes" in html
+    assert "Después" in html
+    assert "100" in html
+    assert "90" in html
+    assert "7" in html
