@@ -50,6 +50,9 @@ def test_apply_with_scale_and_encode_overrides(client: TestClient):
     data = apply_resp.json()
     assert data["applied"] is True
     assert data["overrides_applied"] is True
+    assert "impact" in data
+    assert "before" in data["impact"]
+    assert "after" in data["impact"]
 
     # Verificar que el plan regenerado incluye las acciones esperadas
     get_resp = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"})
@@ -57,6 +60,7 @@ def test_apply_with_scale_and_encode_overrides(client: TestClient):
     plan_actions = [step["action"] for step in report.get("plan", [])]
     assert "scale_standard" in plan_actions or any("scale" in a for a in plan_actions)
     assert any("encode" in a for a in plan_actions)
+    assert "impact" in report
 
 
 def test_apply_with_combined_overrides(client: TestClient):
@@ -95,6 +99,7 @@ def test_apply_with_combined_overrides(client: TestClient):
     assert data["applied"] is True
     assert data["overrides_applied"] is True
     assert data["rows_after"] > 0
+    assert "impact" in data
 
     get_resp = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"})
     report = get_resp.json()["report"]
@@ -104,6 +109,12 @@ def test_apply_with_combined_overrides(client: TestClient):
     assert overrides.get("encode_categorical") == "onehot"
     assert "plan" in report
     assert len(report["plan"]) > 0
+    assert "impact" in report
+
+    # Verificar HTML contiene la sección
+    html_resp = client.get(f"/datasets/{dataset_id}/report.html", params={"user_id": "test"})
+    assert html_resp.status_code == 200
+    assert "Impacto de la limpieza" in html_resp.text
 
 
 def test_openapi_schema_includes_override_parameters():
