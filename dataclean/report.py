@@ -11,7 +11,8 @@ def render_report_html(record: dict[str, Any]) -> str:
     """Genera un informe HTML completo a partir del registro del dataset.
 
     El HTML es autocontenido (estilos inline) y cubre resumen, issues, plan,
-    objetivo, modelado y asesor cuando están presentes.
+    objetivo, modelado y asesor cuando están presentes. Incluye métricas de
+    impacto de la limpieza cuando el plan ha sido aplicado.
     """
     report = record.get("report") or {}
     summary = record.get("summary") or {}
@@ -21,6 +22,7 @@ def render_report_html(record: dict[str, Any]) -> str:
     modeling = report.get("modeling") or {}
     advisor = record.get("advisor") or {}
     applied = record.get("applied", False)
+    impact = report.get("impact")
 
     title = escape(record.get("filename") or "Informe de dataset")
     dataset_id = escape(record.get("dataset_id") or "")
@@ -53,6 +55,11 @@ def render_report_html(record: dict[str, Any]) -> str:
         _issues_table(issues),
         "<h2>Plan de limpieza</h2>",
         _plan_table(plan),
+    ]
+    if impact:
+        parts.append("<h2>Impacto de la limpieza</h2>")
+        parts.append(_impact_section(impact))
+    parts.extend([
         "<h2>Variable objetivo</h2>",
         _target_section(target),
         "<h2>Modelado</h2>",
@@ -61,8 +68,34 @@ def render_report_html(record: dict[str, Any]) -> str:
         _advisor_section(advisor),
         "</body>",
         "</html>",
-    ]
+    ])
     return "\n".join(parts)
+
+
+def _impact_section(impact: dict[str, Any]) -> str:
+    """Renderiza la tabla comparativa de métricas antes/después de la limpieza."""
+    before = impact.get("before") or {}
+    after = impact.get("after") or {}
+    delta = impact.get("delta") or {}
+    rows = [
+        ("Filas", before.get("rows"), after.get("rows"), delta.get("rows_removed")),
+        ("Columnas", before.get("columns"), after.get("columns"), delta.get("columns_removed")),
+        ("Filas duplicadas", before.get("duplicate_rows"), after.get("duplicate_rows"), None),
+        ("Issues totales", before.get("issue_count"), after.get("issue_count"), delta.get("issues_resolved")),
+        ("Issues altos/críticos", before.get("high_or_critical"), after.get("high_or_critical"), None),
+    ]
+    body = []
+    for label, b, a, d in rows:
+        body.append(
+            "<tr>"
+            f"<td>{escape(str(label))}</td>"
+            f"<td>{escape(str(b if b is not None else '—'))}</td>"
+            f"<td>{escape(str(a if a is not None else '—'))}</td>"
+            f"<td>{escape(str(d if d is not None else '—'))}</td>"
+            "</tr>"
+        )
+    html = _html_table(["Métrica", "Antes", "Después", "Delta (resueltos/eliminados)"], body)
+    return html
 
 
 def _summary_table(summary: dict[str, Any]) -> str:
@@ -89,9 +122,9 @@ def _issues_table(issues: list[dict[str, Any]]) -> str:
         body.append(
             "<tr>"
             f"<td>{escape(str(issue.get('column') or ''))}</td>"
-            f"<td>{escape(str(issue.get('type') or ''))}</td>"
+            f"<td>{escape(str(issue.get('type') or issue.get('code') or ''))}</td>"
             f'<td><span class="badge {sev}">{sev}</span></td>'
-            f"<td>{escape(str(issue.get('recommendation') or ''))}</td>"
+            f"<td>{escape(str(issue.get('recommendation') or issue.get('message') or ''))}</td>"
             "</tr>"
         )
     return _html_table(headers, body)
