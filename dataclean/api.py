@@ -15,7 +15,9 @@ from fastapi.security import APIKeyHeader
 from dataclean import __version__
 from dataclean.cli import analyze_frame
 from dataclean.io import load_dataframe
-from dataclean.plan import apply_plan
+from dataclean.plan import apply_plan, quality_delta
+from dataclean.profile import profile_dataframe
+from dataclean.quality import detect_issues
 from dataclean.report import render_report_html
 from dataclean.store import DatasetStore
 
@@ -132,7 +134,8 @@ def get_dataset(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[st
         "onehot_drop_first=true, drop_low_variance_threshold=0.01). Parámetros documentados: "
         "imputación numérica/categórica, valor constante, multiplicador IQR, escalado numérico, "
         "codificación categórica (onehot/ordinal), drop_first para one-hot, umbral de baja varianza "
-        "y umbral de alta correlación. Genera y persiste cleaned.csv. Actualiza applied=True."
+        "y umbral de alta correlación. Genera y persiste cleaned.csv. Actualiza applied=True. "
+        "Calcula y almacena métricas de impacto (comparación antes/después) en el informe."
     ),
     dependencies=[Depends(require_api_key)],
 )
@@ -173,6 +176,7 @@ def apply_cleaning_plan(
     escalado numérico, codificación categórica, umbrales de baja varianza y alta correlación)
     reconstruyendo el plan sobre los datos originales antes de aplicarlo.
     Genera y persiste el archivo cleaned.csv (y cleaned.parquet si es posible).
+    Calcula métricas de impacto comparando perfil e issues antes y después.
     Actualiza el registro marcando applied=True.
     Todos los parámetros de sobrescritura están documentados en OpenAPI con descripciones precisas y restricciones.
     Los parámetros pueden combinarse en una sola solicitud.
@@ -243,6 +247,33 @@ def apply_cleaning_plan(
 
     cleaned = apply_plan(original_df, plan)
 
+    # Calcular métricas de impacto
+    before_profile = profile_dataframe(original_df)
+    after_profile = profile_dataframe(cleaned)
+    before_issues = detect_issues(original_df)
+    after_issues = detect_issues(cleaned)
+
+    before_summary = {
+        "rows": before_profile["rows"],
+        "columns": before_profile["columns"],
+        "duplicate_rows": before_profile["duplicate_rows"],
+        "issue_count": len(before_issues),
+        "high_or_critical": sum(1 for i in before_issues if i.get("severity") in {"high", "critical"}),
+    }
+    after_summary = {
+        "rows": after_profile["rows"],
+        "columns": after_profile["columns"],
+        "duplicate_rows": after_profile["duplicate_rows"],
+        "issue_count": len(after_issues),
+        "high_or_critical": sum(1 for i in after_issues if i.get("severity") in {"high", "critical"}),
+    }
+    report["impact"] = {
+        "before": before_summary,
+        "after": after_summary,
+        "delta": quality_delta(before_summary, after_summary),
+    }
+    record["report"] = report
+
     record["applied"] = True
     store.update(user_id, dataset_id, record, cleaned=cleaned)
 
@@ -254,6 +285,7 @@ def apply_cleaning_plan(
         "columns_after": len(cleaned.columns),
         "plan_steps": len(plan),
         "overrides_applied": has_overrides,
+        "impact": report["impact"],
         "message": "Plan de limpieza aplicado y datos limpios persistidos." + (" (con sobrescrituras)" if has_overrides else ""),
     }
 
