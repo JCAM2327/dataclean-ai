@@ -7,8 +7,16 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-10
+
 ### Añadido
-- Registro de revisión de estado del repositorio (ausencia de ítems pendientes) y propuesta de siguiente paso en `docs/diario/2026-12-09.md` y `ROADMAP.md`.
+- Cálculo y persistencia de métricas de impacto del plan de limpieza (comparación antes/después de filas, columnas, duplicados e issues de calidad) al aplicar el plan vía `POST /datasets/{id}/apply`.
+- Sección "Impacto de la limpieza" en el informe HTML autocontenido, con tabla comparativa de métricas y deltas.
+- Cobertura de pruebas para el renderizado de la sección de impacto y para la presencia de las métricas en la respuesta del endpoint de aplicación.
+
+### Cambiado
+- Actualización de la versión a 0.59.0.
+- Descripción OpenAPI del endpoint de aplicación actualizada para mencionar el cálculo de métricas de impacto.
 
 ## [0.58.0] - 2026-12-08
 
