@@ -290,6 +290,31 @@ def apply_cleaning_plan(
     }
 
 
+@app.get(
+    "/datasets/{dataset_id}/impact",
+    tags=["Informes"],
+    summary="Exportar métricas de impacto de la limpieza en formato estructurado",
+    description="Devuelve las métricas de impacto (antes, después y delta) calculadas al aplicar el plan de limpieza, si existen.",
+    dependencies=[Depends(require_api_key)],
+)
+def get_impact(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[str, Any]:
+    """Recupera las métricas de impacto almacenadas en el informe del dataset."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    report = record.get("report") or {}
+    impact = report.get("impact")
+    if not impact:
+        raise HTTPException(
+            status_code=404,
+            detail="Métricas de impacto no disponibles. Aplique el plan de limpieza primero.",
+        )
+    return {
+        "dataset_id": dataset_id,
+        "impact": impact,
+    }
+
+
 @app.get("/datasets/{dataset_id}/report.html", tags=["Informes"], summary="Informe HTML del dataset", response_class=HTMLResponse, dependencies=[Depends(require_api_key)])
 def get_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> str:
     """Genera y devuelve el informe HTML autocontenido del dataset."""

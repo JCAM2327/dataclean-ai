@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Endpoint GET /datasets/{id}/impact para exportación estructurada de métricas de impacto de la limpieza (2026-12-11)
 - [x] Adición de métricas de impacto del plan de limpieza en el informe HTML (comparación antes/después de issues, filas, columnas y estadísticas relevantes) (2026-12-10)
 - [x] Endpoint de reanálisis posterior a la limpieza con parámetros opcionales de objetivo y remuestreos bootstrap (2026-12-08)
 - [x] Documentación de ejemplos de uso combinado de sobrescrituras en `docs/cli-examples.md` y aclaración en descripción OpenAPI del endpoint de aplicación (2026-12-07)

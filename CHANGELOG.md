@@ -7,6 +7,15 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-11
+
+### Añadido
+- Endpoint `GET /datasets/{dataset_id}/impact` que exporta en formato estructurado (JSON) las métricas de impacto del plan de limpieza (antes, después y delta) cuando el plan ha sido aplicado.
+- Prueba de integración `test_impact_endpoint` que verifica el código 404 previo a la aplicación y la presencia correcta de las métricas posteriores.
+
+### Cambiado
+- Actualización de la versión a 0.60.0.
+
 ## [0.59.0] - 2026-12-10
 
 ### Añadido

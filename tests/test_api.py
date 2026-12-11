@@ -117,6 +117,42 @@ def test_apply_with_combined_overrides(client: TestClient):
     assert "Impacto de la limpieza" in html_resp.text
 
 
+def test_impact_endpoint(client: TestClient):
+    """Verifica la exportación estructurada de métricas de impacto tras aplicar el plan."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 3.0, None],
+        "cat": ["a", "b", "a", "b"],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("impact.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    # Antes de aplicar: 404
+    impact_resp = client.get(f"/datasets/{dataset_id}/impact", params={"user_id": "test"})
+    assert impact_resp.status_code == 404
+
+    # Aplicar plan
+    apply_resp = client.post(f"/datasets/{dataset_id}/apply", params={"user_id": "test"})
+    assert apply_resp.status_code == 200
+
+    # Después: métricas presentes
+    impact_resp = client.get(f"/datasets/{dataset_id}/impact", params={"user_id": "test"})
+    assert impact_resp.status_code == 200
+    data = impact_resp.json()
+    assert data["dataset_id"] == dataset_id
+    impact = data["impact"]
+    assert "before" in impact
+    assert "after" in impact
+    assert "delta" in impact
+    assert impact["before"]["rows"] > 0
+    assert impact["after"]["rows"] > 0
+
+
 def test_openapi_schema_includes_override_parameters():
     """Verifica que el esquema OpenAPI documenta todos los parámetros de sobrescritura del endpoint apply."""
     client = TestClient(app)
