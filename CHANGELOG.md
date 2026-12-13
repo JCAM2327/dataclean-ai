@@ -7,6 +7,16 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-13
+
+### Añadido
+- Endpoint `POST /datasets/{dataset_id}/reanalyze` que reejecuta el análisis completo sobre datos limpios (si existen y se solicita) u originales, con parámetros opcionales `target`, `bootstrap_resamples` y `use_cleaned`.
+- Actualización automática del informe y regeneración del HTML tras el reanálisis.
+- Alineación del código con la prueba de integración existente `test_reanalyze_endpoint`.
+
+### Cambiado
+- Actualización de la versión a 0.62.0.
+
 ## [0.61.0] - 2026-12-12
 
 ### Añadido
