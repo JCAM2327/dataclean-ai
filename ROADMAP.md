@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Endpoint POST /datasets/{id}/reanalyze para reejecutar análisis completo sobre datos limpios u originales con parámetros opcionales (2026-12-13)
 - [x] Endpoint GET /datasets/{id}/impact.csv para exportación de métricas de impacto en formato CSV (2026-12-12)
 - [x] Endpoint GET /datasets/{id}/impact para exportación estructurada de métricas de impacto de la limpieza (2026-12-11)
 - [x] Adición de métricas de impacto del plan de limpieza en el informe HTML (comparación antes/después de issues, filas, columnas y estadísticas relevantes) (2026-12-10)
