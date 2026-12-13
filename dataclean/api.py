@@ -290,6 +290,64 @@ def apply_cleaning_plan(
     }
 
 
+@app.post(
+    "/datasets/{dataset_id}/reanalyze",
+    tags=["Datasets"],
+    summary="Reanalizar dataset con parámetros opcionales",
+    description=(
+        "Reejecuta el análisis completo sobre los datos limpios (si existen y se solicita) o los originales. "
+        "Permite especificar columna objetivo y número de remuestreos bootstrap. Actualiza el informe persistido."
+    ),
+    dependencies=[Depends(require_api_key)],
+)
+def reanalyze_dataset(
+    dataset_id: str,
+    user_id: str = Depends(get_user_id),
+    target: str | None = Query(None, description="Nombre de la columna objetivo. Si se omite, se infiere."),
+    bootstrap_resamples: int = Query(20, ge=1, le=100, description="Número de remuestreos bootstrap para el asesor."),
+    use_cleaned: bool = Query(False, description="Si es True y existen datos limpios, reanaliza sobre ellos; de lo contrario, sobre los originales."),
+) -> dict[str, Any]:
+    """Reejecuta el análisis completo y actualiza el informe del dataset."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+
+    source = "original"
+    try:
+        if use_cleaned:
+            folder = store.dataset_dir(user_id, dataset_id)
+            cleaned_path = folder / "cleaned.csv"
+            if cleaned_path.exists():
+                df = pd.read_csv(cleaned_path)
+                source = "cleaned"
+            else:
+                df = store.load_original(user_id, dataset_id)
+        else:
+            df = store.load_original(user_id, dataset_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Datos no encontrados para reanálisis.") from None
+
+    report, _ = analyze_frame(
+        df,
+        source=record.get("filename") or "reanalysis",
+        target=target,
+        bootstrap_resamples=bootstrap_resamples,
+    )
+    record["report"] = report
+    record["summary"] = report.get("summary", {})
+    store.update(user_id, dataset_id, record)
+
+    html = render_report_html(record)
+    store.persist_html_report(user_id, dataset_id, html)
+
+    return {
+        "dataset_id": dataset_id,
+        "summary": report.get("summary"),
+        "advisor": report.get("advisor"),
+        "source": source,
+    }
+
+
 @app.get(
     "/datasets/{dataset_id}/impact",
     tags=["Informes"],
