@@ -212,6 +212,40 @@ def test_openapi_schema_includes_override_parameters():
     assert expected.issubset(param_names), f"Faltan parámetros en OpenAPI: {expected - param_names}"
 
 
+def test_reanalyze_preserves_impact(client: TestClient):
+    """Verifica que el reanálisis preserva las métricas de impacto previamente calculadas."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 3.0, None],
+        "cat": ["a", "b", "a", "b"],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("impact_re.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    apply_resp = client.post(f"/datasets/{dataset_id}/apply", params={"user_id": "test"})
+    assert apply_resp.status_code == 200
+    assert "impact" in apply_resp.json()
+
+    re_resp = client.post(
+        f"/datasets/{dataset_id}/reanalyze",
+        params={"user_id": "test", "use_cleaned": False},
+    )
+    assert re_resp.status_code == 200
+    body = re_resp.json()
+    assert "impact" in body
+    assert body["impact"] is not None
+    assert "before" in body["impact"]
+
+    rec = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"}).json()
+    assert "impact" in rec["report"]
+    assert rec["report"]["impact"]["before"]["rows"] > 0
+
+
 def test_reanalyze_endpoint(client: TestClient):
     """Verifica que el endpoint de reanálisis actualiza el informe con nuevos parámetros."""
     # Upload
