@@ -7,6 +7,16 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-14
+
+### Añadido
+- Preservación de las métricas de impacto de la limpieza en el informe y en la respuesta del endpoint `POST /datasets/{dataset_id}/reanalyze`, cuando dichas métricas existían previamente.
+- Inclusión del campo `impact` en la respuesta del reanálisis (null si no hay métricas).
+
+### Cambiado
+- Actualización de la versión a 0.63.0.
+- Descripción OpenAPI del endpoint de reanálisis actualizada para reflejar la preservación de métricas de impacto.
+
 ## [0.62.0] - 2026-12-13
 
 ### Añadido
