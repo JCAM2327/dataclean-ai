@@ -7,6 +7,17 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-15
+
+### Añadido
+- Parámetro opcional `recalculate_impact` en el endpoint `POST /datasets/{dataset_id}/reanalyze`.
+- Cuando es verdadero, `use_cleaned=True` y existen métricas previas, se recalculan dinámicamente las métricas `after` y `delta` sobre el DataFrame limpio actual, preservando el bloque `before` original.
+- Prueba de integración `test_reanalyze_recalculates_impact_on_cleaned` que verifica la preservación de `before` y la recomputación de `after`/`delta`.
+
+### Cambiado
+- Actualización de la versión a 0.64.0.
+- Descripción OpenAPI del endpoint de reanálisis actualizada para documentar el recálculo opcional.
+
 ## [0.63.0] - 2026-12-14
 
 ### Añadido

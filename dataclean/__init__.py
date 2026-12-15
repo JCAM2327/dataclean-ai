@@ -1,6 +1,6 @@
 """DataClean AI — perfilado, calidad, limpieza, modelos y asesor."""
 
-__version__ = "0.63.0"
+__version__ = "0.64.0"
 
 from dataclean.cli import analyze_frame, main
 from dataclean.io import load_dataframe

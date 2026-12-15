@@ -297,7 +297,8 @@ def apply_cleaning_plan(
     description=(
         "Reejecuta el análisis completo sobre los datos limpios (si existen y se solicita) o los originales. "
         "Permite especificar columna objetivo y número de remuestreos bootstrap. Actualiza el informe persistido. "
-        "Preserva las métricas de impacto de la limpieza previamente calculadas, si existen."
+        "Preserva las métricas de impacto de la limpieza previamente calculadas, si existen. "
+        "Opcionalmente recalcula dinámicamente las métricas after y delta cuando se reanaliza sobre datos limpios."
     ),
     dependencies=[Depends(require_api_key)],
 )
@@ -307,6 +308,7 @@ def reanalyze_dataset(
     target: str | None = Query(None, description="Nombre de la columna objetivo. Si se omite, se infiere."),
     bootstrap_resamples: int = Query(20, ge=1, le=100, description="Número de remuestreos bootstrap para el asesor."),
     use_cleaned: bool = Query(False, description="Si es True y existen datos limpios, reanaliza sobre ellos; de lo contrario, sobre los originales."),
+    recalculate_impact: bool = Query(False, description="Si es True, use_cleaned=True y existen métricas previas, recalcula after y delta sobre el DataFrame limpio actual preservando before."),
 ) -> dict[str, Any]:
     """Reejecuta el análisis completo y actualiza el informe del dataset."""
     record = store.get(user_id, dataset_id)
@@ -338,7 +340,25 @@ def reanalyze_dataset(
         bootstrap_resamples=bootstrap_resamples,
     )
     if previous_impact is not None:
-        report["impact"] = previous_impact
+        if recalculate_impact and source == "cleaned":
+            # Recalcular after y delta sobre el DataFrame limpio actual
+            after_profile = profile_dataframe(df)
+            after_issues = detect_issues(df)
+            after_summary = {
+                "rows": after_profile["rows"],
+                "columns": after_profile["columns"],
+                "duplicate_rows": after_profile["duplicate_rows"],
+                "issue_count": len(after_issues),
+                "high_or_critical": sum(1 for i in after_issues if i.get("severity") in {"high", "critical"}),
+            }
+            before_summary = previous_impact.get("before", {})
+            report["impact"] = {
+                "before": before_summary,
+                "after": after_summary,
+                "delta": quality_delta(before_summary, after_summary),
+            }
+        else:
+            report["impact"] = previous_impact
     record["report"] = report
     record["summary"] = report.get("summary", {})
     store.update(user_id, dataset_id, record)

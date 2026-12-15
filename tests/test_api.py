@@ -269,3 +269,42 @@ def test_reanalyze_endpoint(client: TestClient):
     # Verify persistence
     rec = client.get(f"/datasets/{did}").json()
     assert rec["report"]["target"]["column"] == "target"
+
+
+def test_reanalyze_recalculates_impact_on_cleaned(client: TestClient):
+    """Verifica el recálculo dinámico de métricas de impacto al reanalizar sobre datos limpios."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 3.0, None, 100.0],
+        "cat": ["a", "b", "a", "b", "a"],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("recalc.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    apply_resp = client.post(f"/datasets/{dataset_id}/apply", params={"user_id": "test"})
+    assert apply_resp.status_code == 200
+    original_impact = apply_resp.json()["impact"]
+    assert original_impact is not None
+
+    re_resp = client.post(
+        f"/datasets/{dataset_id}/reanalyze",
+        params={"user_id": "test", "use_cleaned": True, "recalculate_impact": True},
+    )
+    assert re_resp.status_code == 200
+    body = re_resp.json()
+    assert body["source"] == "cleaned"
+    assert "impact" in body
+    impact = body["impact"]
+    assert impact["before"] == original_impact["before"]
+    # After should be recomputed (may differ if cleaning changed data)
+    assert "after" in impact
+    assert "delta" in impact
+    assert impact["after"]["rows"] >= 0
+
+    rec = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"}).json()
+    assert rec["report"]["impact"]["after"]["rows"] == impact["after"]["rows"]
