@@ -301,6 +301,7 @@ def test_reanalyze_recalculates_impact_on_cleaned(client: TestClient):
     assert "impact" in body
     impact = body["impact"]
     assert impact["before"] == original_impact["before"]
+    assert impact.get("recalculated") is True
     # After should be recomputed (may differ if cleaning changed data)
     assert "after" in impact
     assert "delta" in impact
@@ -308,3 +309,10 @@ def test_reanalyze_recalculates_impact_on_cleaned(client: TestClient):
 
     rec = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"}).json()
     assert rec["report"]["impact"]["after"]["rows"] == impact["after"]["rows"]
+    assert rec["report"]["impact"].get("recalculated") is True
+
+    # Verificar diferenciación en HTML
+    html_resp = client.get(f"/datasets/{dataset_id}/report.html", params={"user_id": "test"})
+    assert html_resp.status_code == 200
+    assert "Recalculado" in html_resp.text
+    assert "Métricas de después y delta actualizadas" in html_resp.text
