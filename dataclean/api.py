@@ -356,6 +356,7 @@ def reanalyze_dataset(
                 "before": before_summary,
                 "after": after_summary,
                 "delta": quality_delta(before_summary, after_summary),
+                "recalculated": True,
             }
         else:
             report["impact"] = previous_impact
@@ -407,8 +408,8 @@ def get_impact(dataset_id: str, user_id: str = Depends(get_user_id)) -> dict[str
     description="Devuelve las métricas de impacto (antes, después y delta) en formato CSV tabular para análisis externo.",
     dependencies=[Depends(require_api_key)],
 )
-def download_impact_csv(dataset_id: str, user_id: str = Depends(get_user_id)) -> FileResponse:
-    """Genera y devuelve un archivo CSV con las métricas de impacto estructuradas por fase y métrica."""
+def get_impact_csv(dataset_id: str, user_id: str = Depends(get_user_id)):
+    """Genera y descarga un CSV con las métricas de impacto."""
     record = store.get(user_id, dataset_id)
     if not record:
         raise HTTPException(status_code=404, detail="Dataset no encontrado.")
@@ -420,73 +421,74 @@ def download_impact_csv(dataset_id: str, user_id: str = Depends(get_user_id)) ->
             detail="Métricas de impacto no disponibles. Aplique el plan de limpieza primero.",
         )
 
-    rows = []
-    for phase in ("before", "after"):
-        for metric, value in impact.get(phase, {}).items():
-            rows.append({"phase": phase, "metric": metric, "value": value})
-    for metric, value in impact.get("delta", {}).items():
-        rows.append({"phase": "delta", "metric": metric, "value": value})
+    import csv
+    from io import StringIO
 
-    df = pd.DataFrame(rows)
-    folder = store.dataset_dir(user_id, dataset_id)
-    csv_path = folder / "impact.csv"
-    df.to_csv(csv_path, index=False)
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["phase", "metric", "value"])
+    for phase in ["before", "after", "delta"]:
+        data = impact.get(phase) or {}
+        for metric, value in data.items():
+            writer.writerow([phase, metric, value])
 
-    return FileResponse(
-        path=csv_path,
+    from fastapi.responses import Response
+    return Response(
+        content=output.getvalue(),
         media_type="text/csv",
-        filename=f"impact_{dataset_id}.csv",
+        headers={"Content-Disposition": f"attachment; filename={dataset_id}_impact.csv"},
     )
 
 
-@app.get("/datasets/{dataset_id}/report.html", tags=["Informes"], summary="Informe HTML del dataset", response_class=HTMLResponse, dependencies=[Depends(require_api_key)])
-def get_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> str:
-    """Genera y devuelve el informe HTML autocontenido del dataset."""
-    record = store.get(user_id, dataset_id)
-    if not record:
-        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
-    html = render_report_html(record)
-    store.persist_html_report(user_id, dataset_id, html)
-    return html
+@app.get(
+    "/datasets/{dataset_id}/report.html",
+    tags=["Informes"],
+    summary="Obtener informe HTML",
+    response_class=HTMLResponse,
+    dependencies=[Depends(require_api_key)],
+)
+def get_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> HTMLResponse:
+    """Sirve el informe HTML autocontenido persistido."""
+    folder = store.dataset_dir(user_id, dataset_id)
+    html_path = folder / "report.html"
+    if not html_path.exists():
+        raise HTTPException(status_code=404, detail="Informe HTML no encontrado.")
+    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
 
 
 @app.get(
     "/datasets/{dataset_id}/report.html/download",
     tags=["Informes"],
-    summary="Descargar informe HTML como archivo",
+    summary="Descargar informe HTML",
     dependencies=[Depends(require_api_key)],
 )
-def download_report_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> FileResponse:
-    """Genera, persiste y devuelve el informe HTML como descarga adjunta."""
-    record = store.get(user_id, dataset_id)
-    if not record:
-        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
-    html = render_report_html(record)
-    report_path = store.persist_html_report(user_id, dataset_id, html)
+def download_report_html(dataset_id: str, user_id: str = Depends(get_user_id)):
+    """Descarga el informe HTML como archivo."""
+    folder = store.dataset_dir(user_id, dataset_id)
+    html_path = folder / "report.html"
+    if not html_path.exists():
+        raise HTTPException(status_code=404, detail="Informe HTML no encontrado.")
     return FileResponse(
-        path=report_path,
+        path=html_path,
+        filename=f"{dataset_id}_report.html",
         media_type="text/html",
-        filename=f"informe_{dataset_id}.html",
     )
 
 
 @app.get(
     "/datasets/{dataset_id}/cleaned.csv",
     tags=["Informes"],
-    summary="Descargar datos limpios (CSV)",
+    summary="Descargar datos limpios",
     dependencies=[Depends(require_api_key)],
 )
-def download_cleaned_csv(dataset_id: str, user_id: str = Depends(get_user_id)) -> FileResponse:
-    """Devuelve el archivo cleaned.csv si el plan de limpieza ha sido aplicado y persistido."""
+def download_cleaned(dataset_id: str, user_id: str = Depends(get_user_id)):
+    """Descarga el archivo cleaned.csv si el plan ha sido aplicado."""
     folder = store.dataset_dir(user_id, dataset_id)
     cleaned_path = folder / "cleaned.csv"
     if not cleaned_path.exists():
-        raise HTTPException(
-            status_code=404,
-            detail="Datos limpios no disponibles. Aplique el plan de limpieza primero.",
-        )
+        raise HTTPException(status_code=404, detail="Datos limpios no disponibles. Aplique el plan primero.")
     return FileResponse(
         path=cleaned_path,
+        filename=f"{dataset_id}_cleaned.csv",
         media_type="text/csv",
-        filename=f"cleaned_{dataset_id}.csv",
     )
