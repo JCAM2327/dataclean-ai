@@ -77,6 +77,7 @@ def _impact_section(impact: dict[str, Any]) -> str:
     before = impact.get("before") or {}
     after = impact.get("after") or {}
     delta = impact.get("delta") or {}
+    recalculated = impact.get("recalculated", False)
     rows = [
         ("Filas", before.get("rows"), after.get("rows"), delta.get("rows_removed")),
         ("Columnas", before.get("columns"), after.get("columns"), delta.get("columns_removed")),
@@ -95,6 +96,8 @@ def _impact_section(impact: dict[str, Any]) -> str:
             "</tr>"
         )
     html = _html_table(["Métrica", "Antes", "Después", "Delta (resueltos/eliminados)"], body)
+    if recalculated:
+        html += '<p class="meta"><span class="badge">Recalculado</span> Métricas de después y delta actualizadas tras reanálisis sobre datos limpios. El bloque antes se preserva del cálculo original.</p>'
     return html
 
 
