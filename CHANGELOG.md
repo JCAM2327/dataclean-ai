@@ -7,6 +7,16 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-16
+
+### Añadido
+- Bandera `recalculated` en las métricas de impacto cuando se recalculan dinámicamente mediante `recalculate_impact=True` en el endpoint de reanálisis.
+- Indicador visual diferenciado en la sección de impacto del informe HTML (badge "Recalculado" y nota explicativa) cuando las métricas after y delta han sido actualizadas tras reanálisis sobre datos limpios.
+- Ampliación de la prueba de integración `test_reanalyze_recalculates_impact_on_cleaned` para verificar la bandera y el contenido diferenciado en el HTML.
+
+### Cambiado
+- Actualización de la versión a 0.65.0.
+
 ## [0.64.0] - 2026-12-15
 
 ### Añadido
