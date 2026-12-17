@@ -316,3 +316,44 @@ def test_reanalyze_recalculates_impact_on_cleaned(client: TestClient):
     assert html_resp.status_code == 200
     assert "Recalculado" in html_resp.text
     assert "Métricas de después y delta actualizadas" in html_resp.text
+
+
+def test_reanalyze_with_schema_validation(client: TestClient):
+    """Verifica la validación de esquema opcional en el reanálisis."""
+    df = pd.DataFrame({
+        "id": [1, 2, 3, 4],
+        "edad": [25, 30, 35, 40],
+        "precio": [100.0, 200.0, None, 150.0],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("validate.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    re_resp = client.post(
+        f"/datasets/{dataset_id}/reanalyze",
+        params={"user_id": "test", "validate_schema": True},
+    )
+    assert re_resp.status_code == 200
+    body = re_resp.json()
+    assert "validation" in body
+    validation = body["validation"]
+    assert validation is not None
+    assert "score" in validation
+    assert "readiness" in validation
+    assert "dimensions" in validation
+    assert isinstance(validation["dimensions"], list)
+    assert len(validation["dimensions"]) > 0
+
+    rec = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"}).json()
+    assert "validation" in rec["report"]
+    assert rec["report"]["validation"]["score"] == validation["score"]
+
+    html_resp = client.get(f"/datasets/{dataset_id}/report.html", params={"user_id": "test"})
+    assert html_resp.status_code == 200
+    assert "Validación de esquema" in html_resp.text
+    assert "Puntuación de calidad" in html_resp.text
