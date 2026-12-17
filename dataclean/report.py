@@ -23,6 +23,7 @@ def render_report_html(record: dict[str, Any]) -> str:
     advisor = record.get("advisor") or {}
     applied = record.get("applied", False)
     impact = report.get("impact")
+    validation = report.get("validation")
 
     title = escape(record.get("filename") or "Informe de dataset")
     dataset_id = escape(record.get("dataset_id") or "")
@@ -59,6 +60,9 @@ def render_report_html(record: dict[str, Any]) -> str:
     if impact:
         parts.append("<h2>Impacto de la limpieza</h2>")
         parts.append(_impact_section(impact))
+    if validation:
+        parts.append("<h2>Validación de esquema</h2>")
+        parts.append(_validation_section(validation))
     parts.extend([
         "<h2>Variable objetivo</h2>",
         _target_section(target),
@@ -98,6 +102,55 @@ def _impact_section(impact: dict[str, Any]) -> str:
     html = _html_table(["Métrica", "Antes", "Después", "Delta (resueltos/eliminados)"], body)
     if recalculated:
         html += '<p class="meta"><span class="badge">Recalculado</span> Métricas de después y delta actualizadas tras reanálisis sobre datos limpios. El bloque antes se preserva del cálculo original.</p>'
+    return html
+
+
+def _validation_section(validation: dict[str, Any]) -> str:
+    """Renderiza la sección de validación de esquema y evaluación de calidad."""
+    score = validation.get("score")
+    readiness = validation.get("readiness_label") or validation.get("readiness")
+    dimensions = validation.get("dimensions") or []
+    blockers = validation.get("blockers") or []
+    warnings = validation.get("warnings") or []
+    results = validation.get("results") or []
+
+    html = f'<p>Puntuación de calidad: <strong>{escape(str(score))}</strong> · Estado: {escape(str(readiness))}</p>'
+    if dimensions:
+        headers = ["Dimensión", "Puntuación", "Detalle"]
+        body = []
+        for dim in dimensions:
+            body.append(
+                "<tr>"
+                f"<td>{escape(str(dim.get('label') or dim.get('key') or ''))}</td>"
+                f"<td>{escape(str(dim.get('score') or ''))}</td>"
+                f"<td>{escape(str(dim.get('detail') or ''))}</td>"
+                "</tr>"
+            )
+        html += _html_table(headers, body)
+    if blockers:
+        html += "<h3>Bloqueadores</h3><ul>"
+        for b in blockers:
+            html += f"<li>{escape(str(b))}</li>"
+        html += "</ul>"
+    if warnings:
+        html += "<h3>Advertencias</h3><ul>"
+        for w in warnings:
+            html += f"<li>{escape(str(w))}</li>"
+        html += "</ul>"
+    if results:
+        html += "<h3>Resultados de reglas</h3>"
+        headers = ["Regla", "Evaluados", "Fallidos", "Cumplimiento %"]
+        body = []
+        for res in results[:10]:  # limit for brevity
+            body.append(
+                "<tr>"
+                f"<td>{escape(str(res.get('label') or ''))}</td>"
+                f"<td>{escape(str(res.get('evaluated') or 0))}</td>"
+                f"<td>{escape(str(res.get('failed') or 0))}</td>"
+                f"<td>{escape(str(res.get('compliance') or ''))}</td>"
+                "</tr>"
+            )
+        html += _html_table(headers, body)
     return html
 
 
