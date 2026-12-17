@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Validación de esquema opcional en el endpoint de reanálisis `POST /datasets/{id}/reanalyze` mediante parámetro `validate_schema`, con inclusión en informe y HTML (2026-12-17)
 - [x] Diferenciación de métricas de impacto recalculadas en el informe HTML mediante bandera y nota visual (2026-12-16)
 - [x] Recálculo dinámico opcional de métricas de impacto al reanalizar sobre datos limpios mediante parámetro `recalculate_impact` en `POST /datasets/{id}/reanalyze` (2026-12-15)
 - [x] Preservación de métricas de impacto en el endpoint de reanálisis `POST /datasets/{id}/reanalyze` (2026-12-14)
