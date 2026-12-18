@@ -26,7 +26,7 @@ La API FastAPI expone endpoints documentados en OpenAPI:
 - `POST /datasets/{id}/apply` — aplicación explícita del plan de limpieza y generación de datos limpios (soporta parámetros opcionales de sobrescritura: impute_numeric, impute_categorical, clip_outliers_iqr_multiplier, scale_numeric, encode_categorical, onehot_drop_first, drop_low_variance_threshold, drop_high_correlation_threshold; documentación OpenAPI consolidada y ejemplos de uso combinado; calcula métricas de impacto antes/después)
 - `GET /datasets/{id}/impact` — exportación estructurada (JSON) de las métricas de impacto de la limpieza
 - `GET /datasets/{id}/impact.csv` — descarga de las métricas de impacto en formato CSV
-- `POST /datasets/{id}/reanalyze` — reanálisis del dataset (datos limpios u originales) con parámetros opcionales de objetivo y remuestreos bootstrap
+- `POST /datasets/{id}/reanalyze` — reanálisis del dataset (datos limpios u originales) con parámetros opcionales de objetivo, remuestreos bootstrap, recálculo de impacto y validación de esquema (reglas sugeridas o personalizadas vía custom_rules)
 - `GET /datasets/{id}/report.html` — informe HTML (incluye sección de impacto de la limpieza cuando el plan ha sido aplicado; diferencia métricas recalculadas)
 - `GET /datasets/{id}/report.html/download` — descarga del informe HTML
 - `GET /datasets/{id}/cleaned.csv` — descarga de datos limpios (si el plan fue aplicado)
@@ -41,4 +41,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.66.0
+0.67.0
