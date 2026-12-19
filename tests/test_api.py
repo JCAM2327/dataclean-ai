@@ -400,3 +400,50 @@ def test_reanalyze_with_custom_rules(client: TestClient):
         params={"user_id": "test", "custom_rules": "not-a-json"},
     )
     assert bad_resp.status_code == 400
+
+
+def test_impact_history_endpoint(client: TestClient):
+    """Verifica el registro y recuperación del historial de impactos tras aplicaciones sucesivas."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 3.0, None, 100.0],
+        "cat": ["a", "b", "a", "b", "c"],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("history.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    # Primera aplicación sin overrides
+    apply1 = client.post(f"/datasets/{dataset_id}/apply", params={"user_id": "test"})
+    assert apply1.status_code == 200
+
+    # Segunda aplicación con overrides
+    apply2 = client.post(
+        f"/datasets/{dataset_id}/apply",
+        params={"user_id": "test", "impute_numeric": "mean", "scale_numeric": True},
+    )
+    assert apply2.status_code == 200
+
+    # Consultar historial
+    hist_resp = client.get(f"/datasets/{dataset_id}/impact/history", params={"user_id": "test"})
+    assert hist_resp.status_code == 200
+    data = hist_resp.json()
+    assert data["dataset_id"] == dataset_id
+    assert data["count"] == 2
+    history = data["history"]
+    assert len(history) == 2
+    assert "applied_at" in history[0]
+    assert "impact" in history[0]
+    assert "overrides" in history[1]
+    assert history[1]["overrides"].get("impute_numeric") == "mean"
+    assert history[1]["overrides"].get("scale_numeric") is True
+
+    # Verificar que el impacto actual es el de la última aplicación
+    rec = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"}).json()
+    assert "impact_history" in rec["report"]
+    assert len(rec["report"]["impact_history"]) == 2
+    assert rec["report"]["impact"] == history[-1]["impact"]
