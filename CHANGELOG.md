@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/spec/v2.0.0.html).
 
+## [0.68.0] - 2026-12-19
+
+### Added
+- Endpoint `GET /datasets/{id}/impact/history` que expone el historial de métricas de impacto registradas en cada aplicación sucesiva del plan de limpieza.
+- Registro automático de cada aplicación en `report["impact_history"]`, incluyendo timestamp, sobrescrituras aplicadas y métricas de impacto.
+- Prueba de integración que verifica la acumulación del historial tras múltiples aplicaciones con distintos parámetros.
+
+### Changed
+- El endpoint de aplicación del plan ahora mantiene el historial de impactos para permitir comparaciones entre estrategias sucesivas.
+- Versión incrementada a 0.68.0.
+
 ## [0.67.0] - 2026-12-18
 
 ### Added
