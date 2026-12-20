@@ -1,1 +1,1 @@
-$(cat /tmp/api.py | sed 's/
+PLACEHOLDER_WILL_REPLACE
