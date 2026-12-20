@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/spec/v2.0.0.html).
 
+## [0.69.0] - 2026-12-20
+
+### Added
+- Persistencia automática del historial de validaciones de esquema en `report["validation_history"]` al ejecutar reanálisis con `validate_schema` o `custom_rules`. Cada entrada incluye timestamp UTC, origen de los datos, origen de las reglas y el resultado completo de la evaluación.
+- Endpoint `GET /datasets/{id}/validation/history` que expone el historial completo de validaciones de esquema para consulta y comparación temporal.
+- Prueba de integración `test_validation_history_endpoint` que verifica el registro de múltiples validaciones y la recuperación del historial.
+
+### Changed
+- El endpoint de reanálisis registra las evaluaciones de esquema en el historial cuando se solicita validación.
+- Versión incrementada a 0.69.0.
+
 ## [0.68.0] - 2026-12-19
 
 ### Added

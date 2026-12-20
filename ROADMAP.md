@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Persistencia y consulta de historial de validaciones de esquema (2026-12-20)
 - [x] Endpoint para comparar métricas de impacto históricas entre aplicaciones sucesivas del plan de limpieza (2026-12-19)
 - [x] Soporte para reglas de validación personalizadas definidas por el usuario en el endpoint de reanálisis `POST /datasets/{id}/reanalyze` mediante parámetro `custom_rules` (2026-12-18)
 - [x] Validación de esquema opcional en el endpoint de reanálisis `POST /datasets/{id}/reanalyze` mediante parámetro `validate_schema`, con inclusión en informe y HTML (2026-12-17)
@@ -36,5 +37,4 @@
 
 ## Pendientes
 
-- Persistencia y consulta de historial de validaciones de esquema.
 - Exportación de comparaciones de impacto en formatos adicionales (CSV, HTML).

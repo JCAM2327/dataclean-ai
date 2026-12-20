@@ -447,3 +447,56 @@ def test_impact_history_endpoint(client: TestClient):
     assert "impact_history" in rec["report"]
     assert len(rec["report"]["impact_history"]) == 2
     assert rec["report"]["impact"] == history[-1]["impact"]
+
+
+def test_validation_history_endpoint(client: TestClient):
+    """Verifica el registro y recuperación del historial de validaciones de esquema tras reanálisis sucesivos."""
+    df = pd.DataFrame({
+        "id": [1, 2, 3, 4],
+        "edad": [25, 30, 35, 40],
+        "precio": [100.0, 200.0, None, 150.0],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("val_hist.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    # Primera validación con reglas sugeridas
+    re1 = client.post(
+        f"/datasets/{dataset_id}/reanalyze",
+        params={"user_id": "test", "validate_schema": True},
+    )
+    assert re1.status_code == 200
+    assert "validation" in re1.json()
+
+    # Segunda validación con reglas personalizadas
+    custom = '[{"kind": "min", "column": "edad", "min": 0, "critical": true}]'
+    re2 = client.post(
+        f"/datasets/{dataset_id}/reanalyze",
+        params={"user_id": "test", "custom_rules": custom},
+    )
+    assert re2.status_code == 200
+
+    # Consultar historial
+    hist_resp = client.get(f"/datasets/{dataset_id}/validation/history", params={"user_id": "test"})
+    assert hist_resp.status_code == 200
+    data = hist_resp.json()
+    assert data["dataset_id"] == dataset_id
+    assert data["count"] == 2
+    history = data["history"]
+    assert len(history) == 2
+    assert "validated_at" in history[0]
+    assert history[0]["rules_source"] == "suggested"
+    assert history[1]["rules_source"] == "custom"
+    assert "validation" in history[0]
+    assert history[1]["rules_count"] == 1
+
+    # Verificar que la validación actual es la de la última ejecución
+    rec = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"}).json()
+    assert "validation_history" in rec["report"]
+    assert len(rec["report"]["validation_history"]) == 2
+    assert rec["report"]["validation"] == history[-1]["validation"]
