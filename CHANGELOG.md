@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/spec/v2.0.0.html).
 
+## [0.70.0] - 2026-12-21
+
+### Added
+- Endpoints `GET /datasets/{id}/impact/history.csv` y `GET /datasets/{id}/impact/history.html` para exportación del historial de comparaciones de impacto en formatos CSV tabular y HTML visual.
+- El CSV aplana métricas clave (filas, issues, severidad) de cada aplicación sucesiva junto con timestamp, pasos del plan y sobrescrituras.
+- El HTML genera una tabla comparativa que facilita la revisión de la evolución de las métricas entre aplicaciones.
+- Prueba de integración `test_impact_history_export_endpoints` que verifica la generación correcta de ambos formatos tras múltiples aplicaciones.
+
+### Changed
+- Versión incrementada a 0.70.0.
+
 ## [0.69.0] - 2026-12-20
 
 ### Added
@@ -26,18 +37,3 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/spec/v2.0.0
 ### Changed
 - El endpoint de aplicación del plan ahora mantiene el historial de impactos para permitir comparaciones entre estrategias sucesivas.
 - Versión incrementada a 0.68.0.
-
-## [0.67.0] - 2026-12-18
-
-### Added
-- Soporte para reglas de validación personalizadas en el endpoint `POST /datasets/{id}/reanalyze` mediante el parámetro `custom_rules` (array JSON). Las reglas reemplazan o complementan las sugeridas automáticamente cuando se solicita validación de esquema.
-- Prueba de integración `test_reanalyze_with_custom_rules` que verifica el parsing, la aplicación y el manejo de errores de reglas personalizadas.
-
-### Changed
-- Descripción OpenAPI del endpoint de reanálisis actualizada para documentar el nuevo parámetro.
-- Versión incrementada a 0.67.0.
-
-## [0.66.0] - 2026-12-17
-
-### Added
-- Validación de esquema opcional en el endpoint de reanálisis mediante parámetro `validate_schema`, con inclusión de resultados en el informe y en el HTML.
