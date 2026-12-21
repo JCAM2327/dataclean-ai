@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Exportación de comparaciones de impacto en formatos adicionales (CSV, HTML) (2026-12-21)
 - [x] Persistencia y consulta de historial de validaciones de esquema (2026-12-20)
 - [x] Endpoint para comparar métricas de impacto históricas entre aplicaciones sucesivas del plan de limpieza (2026-12-19)
 - [x] Soporte para reglas de validación personalizadas definidas por el usuario en el endpoint de reanálisis `POST /datasets/{id}/reanalyze` mediante parámetro `custom_rules` (2026-12-18)
@@ -37,4 +38,4 @@
 
 ## Pendientes
 
-- Exportación de comparaciones de impacto en formatos adicionales (CSV, HTML).
+- Ninguno identificado en este momento. Considerar extensiones como exportación de validaciones de esquema en CSV/HTML o integración con sistemas de monitoreo.
