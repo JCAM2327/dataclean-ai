@@ -500,3 +500,49 @@ def test_validation_history_endpoint(client: TestClient):
     assert "validation_history" in rec["report"]
     assert len(rec["report"]["validation_history"]) == 2
     assert rec["report"]["validation"] == history[-1]["validation"]
+
+
+def test_impact_history_export_endpoints(client: TestClient):
+    """Verifica la exportación del historial de impacto en CSV y HTML tras aplicaciones sucesivas."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 3.0, None, 100.0],
+        "cat": ["a", "b", "a", "b", "c"],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("export_hist.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    # Dos aplicaciones
+    client.post(f"/datasets/{dataset_id}/apply", params={"user_id": "test"})
+    client.post(
+        f"/datasets/{dataset_id}/apply",
+        params={"user_id": "test", "impute_numeric": "median", "scale_numeric": True},
+    )
+
+    # CSV
+    csv_resp = client.get(f"/datasets/{dataset_id}/impact/history.csv", params={"user_id": "test"})
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers.get("content-type", "")
+    content = csv_resp.text
+    assert "index" in content
+    assert "applied_at" in content
+    assert "before_rows" in content
+    assert "after_issue_count" in content
+    assert "delta_high_or_critical" in content
+    lines = [l for l in content.strip().splitlines() if l]
+    assert len(lines) >= 3  # header + 2 rows
+
+    # HTML
+    html_resp = client.get(f"/datasets/{dataset_id}/impact/history.html", params={"user_id": "test"})
+    assert html_resp.status_code == 200
+    assert "text/html" in html_resp.headers.get("content-type", "")
+    html = html_resp.text
+    assert "Comparación de historial de impacto" in html
+    assert "Filas (antes → después)" in html
+    assert dataset_id in html
+    assert "<table>" in html
