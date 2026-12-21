@@ -27,6 +27,8 @@ La API FastAPI expone endpoints documentados en OpenAPI:
 - `GET /datasets/{id}/impact` — exportación estructurada (JSON) de las métricas de impacto de la limpieza
 - `GET /datasets/{id}/impact.csv` — descarga de las métricas de impacto en formato CSV
 - `GET /datasets/{id}/impact/history` — historial de métricas de impacto de aplicaciones sucesivas del plan
+- `GET /datasets/{id}/impact/history.csv` — exportación del historial de comparaciones de impacto en CSV
+- `GET /datasets/{id}/impact/history.html` — visualización HTML de la comparación del historial de impacto
 - `POST /datasets/{id}/reanalyze` — reanálisis del dataset (datos limpios u originales) con parámetros opcionales de objetivo, remuestreos bootstrap, recálculo de impacto y validación de esquema (reglas sugeridas o personalizadas vía custom_rules; registra historial de validaciones)
 - `GET /datasets/{id}/validation/history` — historial de validaciones de esquema ejecutadas en reanálisis sucesivos
 - `GET /datasets/{id}/report.html` — informe HTML (incluye sección de impacto de la limpieza cuando el plan ha sido aplicado; diferencia métricas recalculadas)
@@ -43,4 +45,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.69.0
+0.70.0
