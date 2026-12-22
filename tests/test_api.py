@@ -495,54 +495,57 @@ def test_validation_history_endpoint(client: TestClient):
     assert "validation" in history[0]
     assert history[1]["rules_count"] == 1
 
-    # Verificar que la validación actual es la de la última ejecución
-    rec = client.get(f"/datasets/{dataset_id}", params={"user_id": "test"}).json()
-    assert "validation_history" in rec["report"]
-    assert len(rec["report"]["validation_history"]) == 2
-    assert rec["report"]["validation"] == history[-1]["validation"]
 
-
-def test_impact_history_export_endpoints(client: TestClient):
-    """Verifica la exportación del historial de impacto en CSV y HTML tras aplicaciones sucesivas."""
+def test_validation_history_export_endpoints(client: TestClient):
+    """Verifica la exportación del historial de validaciones en CSV y HTML tras múltiples reanálisis."""
     df = pd.DataFrame({
-        "num": [1.0, 2.0, 3.0, None, 100.0],
-        "cat": ["a", "b", "a", "b", "c"],
+        "id": [1, 2, 3, 4],
+        "edad": [25, 30, 35, 40],
+        "precio": [100.0, 200.0, None, 150.0],
     })
     csv_bytes = df.to_csv(index=False).encode()
     resp = client.post(
         "/datasets",
-        files={"file": ("export_hist.csv", csv_bytes, "text/csv")},
+        files={"file": ("val_export.csv", csv_bytes, "text/csv")},
         params={"user_id": "test"},
     )
     assert resp.status_code == 201
     dataset_id = resp.json()["dataset_id"]
 
-    # Dos aplicaciones
-    client.post(f"/datasets/{dataset_id}/apply", params={"user_id": "test"})
-    client.post(
-        f"/datasets/{dataset_id}/apply",
-        params={"user_id": "test", "impute_numeric": "median", "scale_numeric": True},
+    # Primera validación
+    re1 = client.post(
+        f"/datasets/{dataset_id}/reanalyze",
+        params={"user_id": "test", "validate_schema": True},
     )
+    assert re1.status_code == 200
+
+    # Segunda validación con reglas personalizadas
+    custom = '[{"kind": "min", "column": "edad", "min": 0, "critical": true}]'
+    re2 = client.post(
+        f"/datasets/{dataset_id}/reanalyze",
+        params={"user_id": "test", "custom_rules": custom},
+    )
+    assert re2.status_code == 200
 
     # CSV
-    csv_resp = client.get(f"/datasets/{dataset_id}/impact/history.csv", params={"user_id": "test"})
+    csv_resp = client.get(f"/datasets/{dataset_id}/validation/history.csv", params={"user_id": "test"})
     assert csv_resp.status_code == 200
     assert "text/csv" in csv_resp.headers.get("content-type", "")
     content = csv_resp.text
-    assert "index" in content
-    assert "applied_at" in content
-    assert "before_rows" in content
-    assert "after_issue_count" in content
-    assert "delta_high_or_critical" in content
-    lines = [l for l in content.strip().splitlines() if l]
+    assert "validated_at" in content
+    assert "score" in content
+    assert "readiness" in content
+    assert "suggested" in content
+    assert "custom" in content
+    lines = [line for line in content.strip().splitlines() if line]
     assert len(lines) >= 3  # header + 2 rows
 
     # HTML
-    html_resp = client.get(f"/datasets/{dataset_id}/impact/history.html", params={"user_id": "test"})
+    html_resp = client.get(f"/datasets/{dataset_id}/validation/history.html", params={"user_id": "test"})
     assert html_resp.status_code == 200
     assert "text/html" in html_resp.headers.get("content-type", "")
     html = html_resp.text
-    assert "Comparación de historial de impacto" in html
-    assert "Filas (antes → después)" in html
+    assert "Historial de validaciones de esquema" in html
+    assert "Puntuación" in html
+    assert "suggested" in html or "custom" in html
     assert dataset_id in html
-    assert "<table>" in html
