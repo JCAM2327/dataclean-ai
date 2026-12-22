@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Exportación de historial de validaciones de esquema en formatos adicionales (CSV, HTML) (2026-12-22)
 - [x] Exportación de comparaciones de impacto en formatos adicionales (CSV, HTML) (2026-12-21)
 - [x] Persistencia y consulta de historial de validaciones de esquema (2026-12-20)
 - [x] Endpoint para comparar métricas de impacto históricas entre aplicaciones sucesivas del plan de limpieza (2026-12-19)
@@ -38,4 +39,4 @@
 
 ## Pendientes
 
-- Ninguno identificado en este momento. Considerar extensiones como exportación de validaciones de esquema en CSV/HTML o integración con sistemas de monitoreo.
+- Ninguno identificado en este momento. Considerar extensiones como integración con sistemas de monitoreo o exportación de otros informes en formatos adicionales.

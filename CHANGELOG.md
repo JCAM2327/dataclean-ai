@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/spec/v2.0.0.html).
 
+## [0.71.0] - 2026-12-22
+
+### Added
+- Endpoints `GET /datasets/{id}/validation/history.csv` y `GET /datasets/{id}/validation/history.html` para exportación del historial de validaciones de esquema en formatos CSV tabular y HTML visual.
+- El CSV aplana métricas clave (puntuación, readiness, scores por dimensión, conteos de blockers/warnings) de cada validación sucesiva junto con timestamp, origen de datos y de reglas.
+- El HTML genera una tabla comparativa que facilita la revisión de la evolución de la calidad del esquema entre reanálisis.
+- Prueba de integración `test_validation_history_export_endpoints` que verifica la generación correcta de ambos formatos tras múltiples validaciones.
+
+### Changed
+- Versión incrementada a 0.71.0.
+
 ## [0.70.0] - 2026-12-21
 
 ### Added
