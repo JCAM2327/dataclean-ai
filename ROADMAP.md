@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Exportación de issues de calidad detectados en formatos adicionales (CSV, HTML) (2026-12-23)
 - [x] Exportación de historial de validaciones de esquema en formatos adicionales (CSV, HTML) (2026-12-22)
 - [x] Exportación de comparaciones de impacto en formatos adicionales (CSV, HTML) (2026-12-21)
 - [x] Persistencia y consulta de historial de validaciones de esquema (2026-12-20)

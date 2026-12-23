@@ -549,3 +549,40 @@ def test_validation_history_export_endpoints(client: TestClient):
     assert "Puntuación" in html
     assert "suggested" in html or "custom" in html
     assert dataset_id in html
+
+
+def test_issues_export_endpoints(client: TestClient):
+    """Verifica la exportación de issues de calidad en CSV y HTML tras la carga de un dataset con problemas conocidos."""
+    df = pd.DataFrame({
+        "id": [1, 1, 2, 3],  # duplicados
+        "edad": [25, 25, None, 40],  # missing
+        "constante": [1, 1, 1, 1],  # baja varianza
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("issues_export.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    # CSV
+    csv_resp = client.get(f"/datasets/{dataset_id}/issues.csv", params={"user_id": "test"})
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers.get("content-type", "")
+    content = csv_resp.text
+    assert "code" in content
+    assert "severity" in content
+    assert "duplicate_rows" in content or "some_missing" in content or "high_missing" in content
+    lines = [line for line in content.strip().splitlines() if line]
+    assert len(lines) >= 2  # header + al menos 1 issue
+
+    # HTML
+    html_resp = client.get(f"/datasets/{dataset_id}/issues.html", params={"user_id": "test"})
+    assert html_resp.status_code == 200
+    assert "text/html" in html_resp.headers.get("content-type", "")
+    html = html_resp.text
+    assert "Issues de calidad detectados" in html
+    assert "Severidad" in html
+    assert dataset_id in html

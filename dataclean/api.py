@@ -11,7 +11,7 @@ from typing import Any, Literal
 import pandas as pd
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, Security
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.security import APIKeyHeader
 
 from dataclean import __version__
@@ -846,6 +846,114 @@ def get_validation_history_html(dataset_id: str, user_id: str = Depends(get_user
         </thead>
         <tbody>
             {"".join(rows_html)}
+        </tbody>
+    </table>
+</body>
+</html>"""
+
+    return HTMLResponse(content=html)
+
+
+
+@app.get(
+    "/datasets/{dataset_id}/issues.csv",
+    tags=["Informes"],
+    summary="Exportar issues de calidad en CSV",
+    dependencies=[Depends(require_api_key)],
+)
+def get_issues_csv(dataset_id: str, user_id: str = Depends(get_user_id)):
+    """Genera y descarga un CSV con los issues de calidad detectados en el dataset."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    report = record.get("report") or {}
+    issues = report.get("issues") or []
+    if not issues:
+        raise HTTPException(status_code=404, detail="No se detectaron issues de calidad en el dataset.")
+
+    import csv
+    from io import StringIO
+
+    output = StringIO()
+    writer = csv.writer(output)
+    # Encabezados principales; campos adicionales se serializan como JSON si existen
+    headers = ["index", "code", "severity", "column", "message", "recommendation", "extra"]
+    writer.writerow(headers)
+
+    for idx, issue in enumerate(issues, start=1):
+        extra = {k: v for k, v in issue.items() if k not in {"code", "severity", "column", "message", "recommendation"}}
+        extra_str = json.dumps(extra, ensure_ascii=False) if extra else ""
+        row = [
+            idx,
+            issue.get("code", ""),
+            issue.get("severity", ""),
+            issue.get("column", ""),
+            issue.get("message", ""),
+            issue.get("recommendation", ""),
+            extra_str,
+        ]
+        writer.writerow(row)
+
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={dataset_id}_issues.csv"},
+    )
+
+
+@app.get(
+    "/datasets/{dataset_id}/issues.html",
+    tags=["Informes"],
+    summary="Visualización HTML de issues de calidad",
+    response_class=HTMLResponse,
+    dependencies=[Depends(require_api_key)],
+)
+def get_issues_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> HTMLResponse:
+    """Genera una tabla HTML autocontenida con los issues de calidad detectados."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    report = record.get("report") or {}
+    issues = report.get("issues") or []
+    if not issues:
+        raise HTTPException(status_code=404, detail="No se detectaron issues de calidad en el dataset.")
+
+    rows_html = ""
+    for idx, issue in enumerate(issues, start=1):
+        sev = issue.get("severity", "")
+        color = {"critical": "#dc3545", "high": "#fd7e14", "medium": "#ffc107", "low": "#6c757d"}.get(sev, "#212529")
+        rows_html += f"""
+        <tr>
+            <td>{idx}</td>
+            <td>{issue.get("code", "")}</td>
+            <td style="color:{color};font-weight:bold">{sev}</td>
+            <td>{issue.get("column") or "—"}</td>
+            <td>{issue.get("message", "")}</td>
+            <td>{issue.get("recommendation", "")}</td>
+        </tr>"""
+
+    html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>Issues de calidad — {dataset_id}</title>
+    <style>
+        body {{ font-family: system-ui, sans-serif; margin: 2rem; }}
+        table {{ border-collapse: collapse; width: 100%; }}
+        th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; vertical-align: top; }}
+        th {{ background: #f8f9fa; }}
+        h1 {{ color: #212529; }}
+    </style>
+</head>
+<body>
+    <h1>Issues de calidad detectados</h1>
+    <p>Dataset: <code>{dataset_id}</code> — Total: {len(issues)}</p>
+    <table>
+        <thead>
+            <tr><th>#</th><th>Código</th><th>Severidad</th><th>Columna</th><th>Mensaje</th><th>Recomendación</th></tr>
+        </thead>
+        <tbody>
+            {rows_html}
         </tbody>
     </table>
 </body>

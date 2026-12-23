@@ -33,6 +33,8 @@ La API FastAPI expone endpoints documentados en OpenAPI:
 - `GET /datasets/{id}/validation/history` — historial de validaciones de esquema ejecutadas en reanálisis sucesivos
 - `GET /datasets/{id}/validation/history.csv` — exportación del historial de validaciones de esquema en CSV
 - `GET /datasets/{id}/validation/history.html` — visualización HTML del historial de validaciones de esquema
+- `GET /datasets/{id}/issues.csv` — exportación de issues de calidad detectados en formato CSV
+- `GET /datasets/{id}/issues.html` — visualización HTML de los issues de calidad
 - `GET /datasets/{id}/report.html` — informe HTML (incluye sección de impacto de la limpieza cuando el plan ha sido aplicado; diferencia métricas recalculadas)
 - `GET /datasets/{id}/report.html/download` — descarga del informe HTML
 - `GET /datasets/{id}/cleaned.csv` — descarga de datos limpios (si el plan fue aplicado)
@@ -47,4 +49,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.71.0
+0.72.0

@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/spec/v2.0.0.html).
 
+## [0.72.0] - 2026-12-23
+
+### Added
+- Endpoints `GET /datasets/{id}/issues.csv` y `GET /datasets/{id}/issues.html` para exportación y visualización de los issues de calidad detectados.
+- El CSV incluye código, severidad, columna, mensaje, recomendación y campos adicionales serializados en JSON.
+- El HTML genera una tabla comparativa con código de colores por severidad para facilitar la revisión visual.
+- Prueba de integración `test_issues_export_endpoints` que verifica la generación correcta de ambos formatos tras la carga de un dataset con problemas de calidad.
+
+### Changed
+- Versión incrementada a 0.72.0.
+
 ## [0.71.0] - 2026-12-22
 
 ### Added
