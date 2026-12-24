@@ -586,3 +586,37 @@ def test_issues_export_endpoints(client: TestClient):
     assert "Issues de calidad detectados" in html
     assert "Severidad" in html
     assert dataset_id in html
+
+
+def test_plan_export_endpoints(client: TestClient):
+    """Verifica la exportación del plan de limpieza en CSV y HTML."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 3.0, None],
+        "cat": ["a", "b", "a", "b"],
+        "id": [1, 2, 3, 4],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("plan_export.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    # El plan se genera automáticamente en el análisis
+    plan_csv = client.get(f"/datasets/{dataset_id}/plan.csv", params={"user_id": "test"})
+    assert plan_csv.status_code == 200
+    assert "text/csv" in plan_csv.headers.get("content-type", "")
+    content = plan_csv.text
+    assert "action" in content
+    assert "justification" in content
+    assert "drop_column" in content or "impute" in content or len(content.splitlines()) > 1
+
+    plan_html = client.get(f"/datasets/{dataset_id}/plan.html", params={"user_id": "test"})
+    assert plan_html.status_code == 200
+    assert "text/html" in plan_html.headers.get("content-type", "")
+    html = plan_html.text
+    assert "Plan de limpieza" in html
+    assert "Acción" in html
+    assert dataset_id in html

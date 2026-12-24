@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Exportación del plan de limpieza en formatos adicionales (CSV, HTML) (2026-12-24)
 - [x] Exportación de issues de calidad detectados en formatos adicionales (CSV, HTML) (2026-12-23)
 - [x] Exportación de historial de validaciones de esquema en formatos adicionales (CSV, HTML) (2026-12-22)
 - [x] Exportación de comparaciones de impacto en formatos adicionales (CSV, HTML) (2026-12-21)
@@ -40,4 +41,4 @@
 
 ## Pendientes
 
-- Ninguno identificado en este momento. Considerar extensiones como integración con sistemas de monitoreo o exportación de otros informes en formatos adicionales.
+- Ninguno identificado en este momento. Considerar extensiones como integración con sistemas de monitoreo, exportación del perfil de columnas o del asesor de modelado en formatos adicionales.
