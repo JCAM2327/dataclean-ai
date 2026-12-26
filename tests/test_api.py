@@ -620,3 +620,35 @@ def test_plan_export_endpoints(client: TestClient):
     assert "Plan de limpieza" in html
     assert "Acción" in html
     assert dataset_id in html
+
+
+def test_advisor_export_endpoints(client: TestClient):
+    """Verifica la exportación del asesor de modelado en CSV y HTML."""
+    df = pd.DataFrame({
+        "num1": [1.0, 2.0, 3.0, 4.0, 5.0],
+        "num2": [10.0, 20.0, 30.0, 40.0, 50.0],
+        "cat": ["a", "b", "a", "b", "a"],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("advisor.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    csv_resp = client.get(f"/datasets/{dataset_id}/advisor.csv", params={"user_id": "test"})
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers.get("content-type", "")
+    content = csv_resp.text
+    assert "strategy" in content
+    assert "recommendation_" in content
+
+    html_resp = client.get(f"/datasets/{dataset_id}/advisor.html", params={"user_id": "test"})
+    assert html_resp.status_code == 200
+    assert "text/html" in html_resp.headers.get("content-type", "")
+    html = html_resp.text
+    assert "Asesor de estrategias de modelado" in html
+    assert "Estrategia:" in html
+    assert dataset_id in html

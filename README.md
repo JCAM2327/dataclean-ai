@@ -37,6 +37,8 @@ La API FastAPI expone endpoints documentados en OpenAPI:
 - `GET /datasets/{id}/issues.html` — visualización HTML de los issues de calidad
 - `GET /datasets/{id}/plan.csv` — exportación del plan de limpieza en formato CSV
 - `GET /datasets/{id}/plan.html` — visualización HTML del plan de limpieza
+- `GET /datasets/{id}/advisor.csv` — exportación del asesor de modelado en CSV
+- `GET /datasets/{id}/advisor.html` — visualización HTML de las recomendaciones del asesor
 - `GET /datasets/{id}/report.html` — informe HTML (incluye sección de impacto de la limpieza cuando el plan ha sido aplicado; diferencia métricas recalculadas)
 - `GET /datasets/{id}/report.html/download` — descarga del informe HTML
 - `GET /datasets/{id}/cleaned.csv` — descarga de datos limpios (si el plan fue aplicado)
@@ -51,4 +53,4 @@ La documentación interactiva está disponible en `/docs`.
 
 ## Versión
 
-0.73.0
+0.75.0

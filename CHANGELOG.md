@@ -1,3 +1,15 @@
+## [0.75.0] - 2026-12-26
+
+### Added
+- Endpoints `GET /datasets/{id}/advisor.csv` y `GET /datasets/{id}/advisor.html` para exportación y visualización de las recomendaciones del asesor de modelado.
+- El CSV aplana estrategia, viabilidad de clustering, conteos, recomendaciones numeradas y métricas de clustering (excluyendo labels).
+- El HTML presenta estrategia, justificación, lista de recomendaciones y tabla de métricas de clustering cuando existen.
+- Prueba de integración `test_advisor_export_endpoints` que verifica ambos formatos tras la carga de un dataset.
+- Restauración de `dataclean/api.py` (eliminado temporalmente en commit previo por corrupción).
+
+### Changed
+- Versión incrementada a 0.75.0.
+
 # Changelog
 
 Todos los cambios notables de este proyecto se documentan en este archivo.

@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Exportación del asesor de modelado en formatos adicionales (CSV, HTML) (2026-12-26)
 - [x] Exportación del perfil de columnas en formatos adicionales (CSV, HTML) (2026-12-25)
 - [x] Exportación del plan de limpieza en formatos adicionales (CSV, HTML) (2026-12-24)
 - [x] Exportación de issues de calidad detectados en formatos adicionales (CSV, HTML) (2026-12-23)
