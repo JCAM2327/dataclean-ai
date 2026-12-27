@@ -652,3 +652,36 @@ def test_advisor_export_endpoints(client: TestClient):
     assert "Asesor de estrategias de modelado" in html
     assert "Estrategia:" in html
     assert dataset_id in html
+
+
+def test_profile_export_endpoints(client: TestClient):
+    """Verifica la exportación del perfil de columnas en CSV y HTML."""
+    df = pd.DataFrame({
+        "num": [1.0, 2.0, 3.0, None],
+        "cat": ["a", "b", "a", "b"],
+    })
+    csv_bytes = df.to_csv(index=False).encode()
+    resp = client.post(
+        "/datasets",
+        files={"file": ("profile.csv", csv_bytes, "text/csv")},
+        params={"user_id": "test"},
+    )
+    assert resp.status_code == 201
+    dataset_id = resp.json()["dataset_id"]
+
+    csv_resp = client.get(f"/datasets/{dataset_id}/profile.csv", params={"user_id": "test"})
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers.get("content-type", "")
+    content = csv_resp.text
+    assert "name" in content
+    assert "dtype" in content
+    assert "missing" in content
+    assert "num" in content
+    assert "cat" in content
+
+    html_resp = client.get(f"/datasets/{dataset_id}/profile.html", params={"user_id": "test"})
+    assert html_resp.status_code == 200
+    assert "text/html" in html_resp.headers.get("content-type", "")
+    assert "Perfil estadístico de columnas" in html_resp.text
+    assert "num" in html_resp.text
+    assert "cat" in html_resp.text

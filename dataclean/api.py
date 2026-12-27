@@ -1171,6 +1171,136 @@ def get_advisor_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> HT
 
 
 @app.get(
+    "/datasets/{dataset_id}/profile.csv",
+    tags=["Informes"],
+    summary="Exportar perfil de columnas en CSV",
+    dependencies=[Depends(require_api_key)],
+)
+def get_profile_csv(dataset_id: str, user_id: str = Depends(get_user_id)):
+    """Genera y descarga un CSV con el perfil estadístico de cada columna."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    report = record.get("report") or {}
+    profile = report.get("profile") or {}
+    columns = profile.get("column_profiles") or []
+    if not columns:
+        raise HTTPException(status_code=404, detail="No hay perfil de columnas disponible en el informe.")
+
+    import csv
+    from io import StringIO
+
+    output = StringIO()
+    writer = csv.writer(output)
+    headers = [
+        "name", "dtype", "kind", "missing", "missing_pct", "unique", "unique_pct",
+        "min", "max", "mean", "median", "std",
+    ]
+    writer.writerow(headers)
+
+    for col in columns:
+        numeric = col.get("numeric") or {}
+        row = [
+            col.get("name", ""),
+            col.get("dtype", ""),
+            col.get("kind", ""),
+            col.get("missing", 0),
+            col.get("missing_pct", 0.0),
+            col.get("unique", 0),
+            col.get("unique_pct", 0.0),
+            numeric.get("min", ""),
+            numeric.get("max", ""),
+            numeric.get("mean", ""),
+            numeric.get("median", ""),
+            numeric.get("std", ""),
+        ]
+        writer.writerow(row)
+
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={dataset_id}_profile.csv"},
+    )
+
+
+@app.get(
+    "/datasets/{dataset_id}/profile.html",
+    tags=["Informes"],
+    summary="Visualización HTML del perfil de columnas",
+    dependencies=[Depends(require_api_key)],
+)
+def get_profile_html(dataset_id: str, user_id: str = Depends(get_user_id)) -> HTMLResponse:
+    """Genera una página HTML con el perfil estadístico de las columnas."""
+    record = store.get(user_id, dataset_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado.")
+    report = record.get("report") or {}
+    profile = report.get("profile") or {}
+    columns = profile.get("column_profiles") or []
+    if not columns:
+        raise HTTPException(status_code=404, detail="No hay perfil de columnas disponible en el informe.")
+
+    rows_html = ""
+    for col in columns:
+        numeric = col.get("numeric") or {}
+        rows_html += f"""
+        <tr>
+            <td>{col.get("name", "")}</td>
+            <td>{col.get("dtype", "")}</td>
+            <td>{col.get("kind", "")}</td>
+            <td>{col.get("missing", 0)}</td>
+            <td>{col.get("missing_pct", 0.0)}</td>
+            <td>{col.get("unique", 0)}</td>
+            <td>{col.get("unique_pct", 0.0)}</td>
+            <td>{numeric.get("min", "—")}</td>
+            <td>{numeric.get("max", "—")}</td>
+            <td>{numeric.get("mean", "—")}</td>
+            <td>{numeric.get("median", "—")}</td>
+            <td>{numeric.get("std", "—")}</td>
+        </tr>"""
+
+    summary = (
+        f"Filas: {profile.get('rows', 0)} · Columnas: {profile.get('columns', 0)} · "
+        f"Duplicados: {profile.get('duplicate_rows', 0)} · Memoria: {profile.get('memory_bytes', 0)} bytes"
+    )
+
+    html = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>Perfil de columnas — {dataset_id}</title>
+    <style>
+        body {{ font-family: system-ui, sans-serif; margin: 2rem; }}
+        table {{ border-collapse: collapse; width: 100%; }}
+        th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; vertical-align: top; }}
+        th {{ background: #f8f9fa; }}
+        h1 {{ color: #212529; }}
+        .summary {{ color: #6c757d; margin-bottom: 1rem; }}
+    </style>
+</head>
+<body>
+    <h1>Perfil estadístico de columnas</h1>
+    <p>Dataset: <code>{dataset_id}</code></p>
+    <p class="summary">{summary}</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Nombre</th><th>Tipo</th><th>Clase</th>
+                <th>Faltantes</th><th>% Faltantes</th><th>Únicos</th><th>% Únicos</th>
+                <th>Mín</th><th>Máx</th><th>Media</th><th>Mediana</th><th>Desv. Est.</th>
+            </tr>
+        </thead>
+        <tbody>
+            {rows_html}
+        </tbody>
+    </table>
+</body>
+</html>"""
+
+    return HTMLResponse(content=html)
+
+
+@app.get(
     "/datasets/{dataset_id}/report.html",
     tags=["Informes"],
     summary="Obtener informe HTML",

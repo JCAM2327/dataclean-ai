@@ -2,6 +2,7 @@
 
 ## Completadas
 
+- [x] Exportación del perfil de columnas en formatos adicionales (CSV, HTML) — reimplementación (2026-12-27)
 - [x] Exportación del asesor de modelado en formatos adicionales (CSV, HTML) (2026-12-26)
 - [x] Exportación del perfil de columnas en formatos adicionales (CSV, HTML) (2026-12-25)
 - [x] Exportación del plan de limpieza en formatos adicionales (CSV, HTML) (2026-12-24)
@@ -43,4 +44,4 @@
 
 ## Pendientes
 
-- Ninguno identificado en este momento. Considerar extensiones como integración con sistemas de monitoreo o exportación del asesor de modelado en formatos adicionales.
+- Ninguno identificado en este momento. Considerar extensiones como integración con sistemas de monitoreo o exportación de resultados de EDA/modelos en formatos adicionales.

@@ -1,3 +1,14 @@
+## [0.76.0] - 2026-12-27
+
+### Added
+- Endpoints `GET /datasets/{id}/profile.csv` y `GET /datasets/{id}/profile.html` para exportación y visualización del perfil estadístico de columnas (reimplementados tras restauración parcial de api.py).
+- El CSV incluye nombre, tipo, clase, conteos de faltantes y únicos, porcentajes y estadísticas numéricas (mín, máx, media, mediana, desviación estándar) cuando aplica.
+- El HTML genera una tabla comparativa autocontenida con el perfil de cada columna y un resumen del dataset.
+- Prueba de integración `test_profile_export_endpoints` que verifica ambos formatos tras la carga de un dataset.
+
+### Changed
+- Versión incrementada a 0.76.0.
+
 ## [0.75.0] - 2026-12-26
 
 ### Added
