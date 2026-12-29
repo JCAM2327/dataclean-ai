@@ -1,1 +1,27 @@
-PLACEHOLDER_CHANGELOG
+# Changelog
+
+Todos los cambios notables de este proyecto se documentan en este archivo.
+
+El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
+y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
+
+## [0.78.0] - 2026-12-29
+
+### Added
+- API REST con FastAPI que expone carga de datasets, listado, obtención de informe JSON y HTML, aplicación del plan de limpieza y descarga del CSV limpio.
+- Pruebas de integración para los endpoints principales de la API.
+
+### Changed
+- Versión del paquete actualizada a 0.78.0.
+
+## [0.77.0] - 2026-12-28
+
+### Added
+- Exportación de resultados de modelado en formatos CSV y HTML.
+
+## [Unreleased]
+
+### Planned
+- Soporte para conectores a bases de datos relacionales.
+- Ampliación de la familia de modelos (gradient boosting, etc.).
+- Interfaz web interactiva.
