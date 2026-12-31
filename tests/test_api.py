@@ -111,6 +111,58 @@ def test_apply_and_download(client: TestClient) -> None:
     assert len(cleaned) <= len(df)
 
 
+def test_apply_with_overrides(client: TestClient) -> None:
+    # Dataset con outliers numéricos que generan un paso de clip_outliers
+    df = pd.DataFrame({
+        "value": [1.0, 2.0, 3.0, 4.0, 5.0, 100.0],  # 100 es outlier fuerte
+        "cat": ["a", "b", "a", "b", "a", "b"],
+    })
+    files = {"file": ("outliers.csv", _csv_bytes(df), "text/csv")}
+    upload = client.post("/datasets?user_id=overrideuser", files=files)
+    assert upload.status_code == 200
+    ds_id = upload.json()["dataset_id"]
+
+    # Obtener el plan para identificar el índice del clip
+    record = client.get(f"/datasets/{ds_id}?user_id=overrideuser").json()
+    plan = record["report"]["plan"]
+    clip_idx = next(
+        (i for i, step in enumerate(plan) if step.get("action") == "clip_outliers"),
+        None,
+    )
+    assert clip_idx is not None, "Se esperaba un paso de clipping IQR"
+
+    # Override: forzar bounds más estrictos
+    overrides = {
+        "overrides": [
+            {
+                "index": clip_idx,
+                "params": {"lower": 0.0, "upper": 10.0},
+            }
+        ]
+    }
+    apply_resp = client.post(
+        f"/datasets/{ds_id}/apply?user_id=overrideuser",
+        json=overrides,
+    )
+    assert apply_resp.status_code == 200
+    assert apply_resp.json()["applied"] is True
+    assert apply_resp.json()["overrides_applied"] is True
+
+    # Verificar que el CSV limpio respeta los nuevos bounds
+    csv_resp = client.get(f"/datasets/{ds_id}/cleaned.csv?user_id=overrideuser")
+    assert csv_resp.status_code == 200
+    cleaned = pd.read_csv(io.BytesIO(csv_resp.content))
+    assert cleaned["value"].max() <= 10.0
+    assert cleaned["value"].min() >= 0.0
+
+    # Verificar que el plan efectivo quedó registrado
+    updated = client.get(f"/datasets/{ds_id}?user_id=overrideuser").json()
+    applied_plan = updated["report"]["applied"]["plan"]
+    clip_step = applied_plan[clip_idx]
+    assert clip_step["params"]["lower"] == 0.0
+    assert clip_step["params"]["upper"] == 10.0
+
+
 def test_delete(client: TestClient) -> None:
     df = pd.DataFrame({"col": [1, 2]})
     files = {"file": ("del.csv", _csv_bytes(df), "text/csv")}

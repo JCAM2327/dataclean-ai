@@ -11,8 +11,9 @@ import io
 from typing import Any
 
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import Body, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import HTMLResponse, Response
+from pydantic import BaseModel
 
 from dataclean.cli import analyze_frame
 from dataclean.io import load_dataframe
@@ -23,15 +24,34 @@ from dataclean.store import DatasetStore
 app = FastAPI(
     title="DataClean AI",
     description="Perfilado, calidad, limpieza, modelos y asesor para datasets tabulares.",
-    version="0.79.0",
+    version="0.80.0",
 )
 
 store = DatasetStore()
 
 
+class PlanOverride(BaseModel):
+    """Sobrescritura de parámetros de un paso del plan.
+
+    Se identifica el paso por índice (preferido) o por coincidencia de
+    columna y/o acción. Los params se fusionan con los existentes.
+    """
+
+    index: int | None = None
+    column: str | None = None
+    action: str | None = None
+    params: dict[str, Any] | None = None
+
+
+class ApplyRequest(BaseModel):
+    """Cuerpo opcional para la aplicación del plan."""
+
+    overrides: list[PlanOverride] | None = None
+
+
 @app.get("/")
 def root() -> dict[str, str]:
-    return {"service": "DataClean AI", "version": "0.79.0", "docs": "/docs"}
+    return {"service": "DataClean AI", "version": "0.80.0", "docs": "/docs"}
 
 
 @app.post("/datasets")
@@ -220,12 +240,53 @@ def download_modeling_csv(dataset_id: str, user_id: str = Query("anonymous")) ->
     )
 
 
+def _apply_overrides(plan: list[dict[str, Any]], overrides: list[PlanOverride]) -> list[dict[str, Any]]:
+    """Aplica sobrescrituras de parámetros sobre una copia del plan.
+
+    Identifica cada paso por índice (si se proporciona) o por coincidencia
+    de columna y acción. Fusiona los params nuevos con los existentes.
+    Lanza HTTPException 400 si algún override no encuentra paso coincidente.
+    """
+    modified = [dict(step) for step in plan]
+    for ov in overrides:
+        matched = False
+        if ov.index is not None:
+            if 0 <= ov.index < len(modified):
+                step = modified[ov.index]
+                if ov.params:
+                    existing = step.get("params") or {}
+                    step["params"] = {**existing, **ov.params}
+                matched = True
+        else:
+            for step in modified:
+                col_ok = ov.column is None or step.get("column") == ov.column
+                act_ok = ov.action is None or step.get("action") == ov.action
+                if col_ok and act_ok:
+                    if ov.params:
+                        existing = step.get("params") or {}
+                        step["params"] = {**existing, **ov.params}
+                    matched = True
+                    break
+        if not matched:
+            raise HTTPException(
+                status_code=400,
+                detail=f"No se encontró paso del plan para el override (index={ov.index}, column={ov.column}, action={ov.action})",
+            )
+    return modified
+
+
 @app.post("/datasets/{dataset_id}/apply")
 def apply_cleaning_plan(
     dataset_id: str,
     user_id: str = Query("anonymous"),
+    body: ApplyRequest | None = Body(None),
 ) -> dict[str, Any]:
-    """Aplica el plan de limpieza almacenado y actualiza el registro."""
+    """Aplica el plan de limpieza almacenado, con soporte opcional de sobrescrituras de parámetros.
+
+    El cuerpo JSON puede incluir una lista de overrides que modifican los params
+    de pasos identificados por índice o por columna/acción. El plan efectivo
+    utilizado queda registrado en el informe bajo applied.plan.
+    """
     record = store.get(user_id, dataset_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Dataset no encontrado")
@@ -236,6 +297,8 @@ def apply_cleaning_plan(
         raise HTTPException(status_code=404, detail="Datos originales no disponibles") from exc
 
     plan = record.get("report", {}).get("plan") or []
+    if body and body.overrides:
+        plan = _apply_overrides(plan, body.overrides)
     cleaned = apply_plan(df, plan)
 
     after_report, _ = analyze_frame(cleaned, source=record["filename"])
@@ -244,6 +307,7 @@ def apply_cleaning_plan(
         "profile": after_report["profile"],
         "issues": after_report["issues"],
         "summary": after_report["summary"],
+        "plan": plan,
     }
     store.update(user_id, dataset_id, record, cleaned=cleaned)
 
@@ -252,6 +316,7 @@ def apply_cleaning_plan(
         "applied": True,
         "rows_after": len(cleaned),
         "columns_after": len(cleaned.columns),
+        "overrides_applied": bool(body and body.overrides),
     }
 
 

@@ -35,7 +35,7 @@ Documentación interactiva disponible en `/docs`.
 - `GET /datasets/{id}/profile.csv` — perfil de columnas en CSV.
 - `GET /datasets/{id}/advisor.csv` — recomendaciones del asesor en CSV.
 - `GET /datasets/{id}/modeling.csv` — métricas de modelado en CSV.
-- `POST /datasets/{id}/apply` — aplicación del plan de limpieza.
+- `POST /datasets/{id}/apply` — aplicación del plan de limpieza (acepta sobrescrituras de parámetros en el cuerpo JSON).
 - `GET /datasets/{id}/cleaned.csv` — descarga del resultado limpio.
 - `DELETE /datasets/{id}` — eliminación.
 
@@ -49,4 +49,4 @@ Documentación interactiva disponible en `/docs`.
 - `dataclean.api` — API FastAPI.
 - `dataclean.cli` — interfaz de línea de comandos.
 
-Versión actual: 0.79.0
+Versión actual: 0.80.0

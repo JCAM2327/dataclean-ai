@@ -16,10 +16,10 @@ Estado del desarrollo del sistema de perfilado, calidad, limpieza y modelado de 
 - [x] Exportaciones CSV/HTML de perfil, advisor y resultados de modelado.
 - [x] API REST básica (carga, consulta, aplicación de plan, descarga).
 - [x] Endpoints adicionales de exportación (perfil.csv, advisor.csv, modeling.csv) integrados en la API.
+- [x] Soporte para sobrescrituras de parámetros del plan en el endpoint de aplicación.
 
 ## En curso / Próximos
 
-- [ ] Soporte para sobrescrituras de parámetros del plan en el endpoint de aplicación.
 - [ ] Validación de esquema y reglas de calidad avanzadas expuestas en la API.
 - [ ] Conectores a bases de datos (SQLAlchemy).
 - [ ] Modelos adicionales (XGBoost, Random Forest completo).
@@ -27,4 +27,4 @@ Estado del desarrollo del sistema de perfilado, calidad, limpieza y modelado de 
 - [ ] Empaquetado y publicación en PyPI.
 - [ ] Cobertura de pruebas > 90 % y CI en GitHub Actions.
 
-Última actualización: 2026-12-30
+Última actualización: 2026-12-31
