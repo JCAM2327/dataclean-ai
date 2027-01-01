@@ -20,11 +20,11 @@ Estado del desarrollo del sistema de perfilado, calidad, limpieza y modelado de 
 
 ## En curso / Próximos
 
-- [ ] Validación de esquema y reglas de calidad avanzadas expuestas en la API.
+- [x] Validación de esquema y reglas de calidad avanzadas expuestas en la API.
 - [ ] Conectores a bases de datos (SQLAlchemy).
 - [ ] Modelos adicionales (XGBoost, Random Forest completo).
 - [ ] Interfaz web (frontend estático o SPA ligera).
 - [ ] Empaquetado y publicación en PyPI.
 - [ ] Cobertura de pruebas > 90 % y CI en GitHub Actions.
 
-Última actualización: 2026-12-31
+Última actualización: 2027-01-01

@@ -181,3 +181,51 @@ def test_invalid_file(client: TestClient) -> None:
     files = {"file": ("bad.txt", b"not a table", "text/plain")}
     resp = client.post("/datasets", files=files)
     assert resp.status_code == 400
+
+
+def test_validation_endpoints(client: TestClient) -> None:
+    """Verifica los endpoints de sugerencia y validación de reglas de calidad."""
+    df = pd.DataFrame({
+        "id": [1, 2, 3, 4],
+        "precio": [10.0, -5.0, 20.0, None],
+        "edad": [30, 31, 150, 40],
+    })
+    files = {"file": ("valid.csv", _csv_bytes(df), "text/csv")}
+    upload = client.post("/datasets?user_id=validuser", files=files)
+    assert upload.status_code == 200
+    ds_id = upload.json()["dataset_id"]
+
+    # Sugerencia de reglas
+    rules_resp = client.get(f"/datasets/{ds_id}/rules?user_id=validuser")
+    assert rules_resp.status_code == 200
+    rules = rules_resp.json()
+    assert isinstance(rules, list)
+    assert len(rules) > 0
+    kinds = {r["kind"] for r in rules}
+    assert "min" in kinds or "unique" in kinds or "not_null" in kinds
+
+    # Validación con reglas sugeridas (sin cuerpo)
+    val_resp = client.post(f"/datasets/{ds_id}/validate?user_id=validuser")
+    assert val_resp.status_code == 200
+    assessment = val_resp.json()
+    assert "score" in assessment
+    assert "readiness" in assessment
+    assert "dimensions" in assessment
+    assert 0 <= assessment["score"] <= 100
+    assert assessment["readiness"] in {"listo", "revision", "no_recomendado"}
+    assert len(assessment["dimensions"]) == 6
+
+    # Validación con regla personalizada
+    custom = {
+        "rules": [
+            {"kind": "min", "column": "precio", "min": 0, "critical": True}
+        ]
+    }
+    custom_resp = client.post(
+        f"/datasets/{ds_id}/validate?user_id=validuser",
+        json=custom,
+    )
+    assert custom_resp.status_code == 200
+    custom_ass = custom_resp.json()
+    assert "results" in custom_ass
+    assert any(r["rule"]["kind"] == "min" for r in custom_ass["results"])

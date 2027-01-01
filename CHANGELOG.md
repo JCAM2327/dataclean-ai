@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.81.0] - 2027-01-01
+
+### Added
+- Endpoints de validación de reglas de calidad en la API REST:
+  - `GET /datasets/{id}/rules`: sugiere reglas automáticamente a partir de nombres y tipos de columnas.
+  - `POST /datasets/{id}/validate`: evalúa reglas (sugeridas o personalizadas en el cuerpo JSON) y devuelve la evaluación multidimensional de calidad (completitud, unicidad, consistencia, validez, integridad, coherencia), score, readiness, blockers y warnings.
+- Pruebas de integración para los nuevos endpoints de validación.
+
+### Changed
+- Versión del paquete actualizada a 0.81.0.
+- Documentación de la API y del README actualizada.
+
 ## [0.80.0] - 2026-12-31
 
 ### Added

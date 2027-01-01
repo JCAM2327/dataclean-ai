@@ -8,7 +8,7 @@ asesor y modelado.
 from __future__ import annotations
 
 import io
-from typing import Any
+from typing import Any, Literal
 
 import pandas as pd
 from fastapi import Body, FastAPI, File, HTTPException, Query, UploadFile
@@ -20,11 +20,12 @@ from dataclean.io import load_dataframe
 from dataclean.plan import apply_plan
 from dataclean.report import render_report_html
 from dataclean.store import DatasetStore
+from dataclean.validation import assess_quality, suggest_rules
 
 app = FastAPI(
     title="DataClean AI",
     description="Perfilado, calidad, limpieza, modelos y asesor para datasets tabulares.",
-    version="0.80.0",
+    version="0.81.0",
 )
 
 store = DatasetStore()
@@ -43,6 +44,26 @@ class PlanOverride(BaseModel):
     params: dict[str, Any] | None = None
 
 
+
+
+class QualityRule(BaseModel):
+    """Regla de validación de calidad de datos."""
+
+    id: str | None = None
+    kind: Literal["min", "max", "range", "not_null", "unique", "date_order"]
+    column: str
+    column2: str | None = None
+    min: float | None = None
+    max: float | None = None
+    critical: bool = True
+
+
+class ValidateRequest(BaseModel):
+    """Cuerpo opcional para la validación. Si se omiten las reglas, se utilizan las sugeridas automáticamente."""
+
+    rules: list[QualityRule] | None = None
+
+
 class ApplyRequest(BaseModel):
     """Cuerpo opcional para la aplicación del plan."""
 
@@ -51,7 +72,7 @@ class ApplyRequest(BaseModel):
 
 @app.get("/")
 def root() -> dict[str, str]:
-    return {"service": "DataClean AI", "version": "0.80.0", "docs": "/docs"}
+    return {"service": "DataClean AI", "version": "0.81.0", "docs": "/docs"}
 
 
 @app.post("/datasets")
@@ -349,3 +370,43 @@ def delete_dataset(dataset_id: str, user_id: str = Query("anonymous")) -> dict[s
     if not deleted:
         raise HTTPException(status_code=404, detail="Dataset no encontrado")
     return {"deleted": True}
+
+
+def _load_dataframe(user_id: str, dataset_id: str) -> pd.DataFrame:
+    """Carga el DataFrame original del dataset o lanza 404."""
+    try:
+        return store.load_original(user_id, dataset_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Datos originales no disponibles") from exc
+
+
+@app.get("/datasets/{dataset_id}/rules")
+def get_suggested_rules(dataset_id: str, user_id: str = Query("anonymous")) -> list[dict[str, Any]]:
+    """Sugiere reglas de calidad basadas en los nombres de columnas y sus tipos inferidos."""
+    record = store.get(user_id, dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado")
+    df = _load_dataframe(user_id, dataset_id)
+    return suggest_rules(df)
+
+
+@app.post("/datasets/{dataset_id}/validate")
+def validate_dataset(
+    dataset_id: str,
+    user_id: str = Query("anonymous"),
+    body: ValidateRequest | None = Body(None),
+) -> dict[str, Any]:
+    """Evalúa reglas de calidad (sugeridas o personalizadas) y devuelve la evaluación multidimensional.
+
+    Incluye dimensiones de completitud, unicidad, consistencia, validez, integridad y coherencia,
+    junto con el score global, el estado de readiness y las listas de blockers y warnings.
+    """
+    record = store.get(user_id, dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Dataset no encontrado")
+    df = _load_dataframe(user_id, dataset_id)
+    if body and body.rules:
+        rules = [rule.model_dump(exclude_none=True) for rule in body.rules]
+    else:
+        rules = suggest_rules(df)
+    return assess_quality(df, rules)
